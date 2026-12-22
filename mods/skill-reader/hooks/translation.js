@@ -55,21 +55,9 @@ function bodyOf(line) {
 // En citas y listas se conserva el resto del documento para evitar adivinar
 // dónde termina un contenedor Markdown anidado.
 function containerFence(body) {
-  let cursor = 0
-  while (cursor < body.length && /\s/.test(body[cursor])) cursor += 1
-  let container = false
-  while (body[cursor] === '>') {
-    container = true
-    cursor += 1
-    while (cursor < body.length && /\s/.test(body[cursor])) cursor += 1
-  }
-  let rest = body.slice(cursor)
-  const list = /^(?:[-+*]|\d+[.)])[ \t]+/.exec(rest)
-  if (list) {
-    container = true
-    rest = rest.slice(list[0].length)
-  }
-  return container && /^(?:`{3,}|~{3,})/.test(rest)
+  // Citas y marcadores de lista pueden anidarse en cualquier orden.
+  const container = /^(?:\s*(?:>|(?:[-+*]|\d+[.)])(?=[ \t])))+\s*/.exec(body)
+  return container !== null && /^(?:`{3,}|~{3,})/.test(body.slice(container[0].length))
 }
 
 export function prepareTranslation(source, target = 'es') {
@@ -134,7 +122,7 @@ export function prepareTranslation(source, target = 'es') {
     fixed(raw.slice(0, start))
     const id = 's' + segments.length
     segments.push({ id, text: masked })
-    expected.set(id, new Set(markers))
+    expected.set(id, markers)
     parts.push({ id })
     fixed(raw.slice(end))
   }
@@ -206,7 +194,7 @@ export function prepareTranslation(source, target = 'es') {
         || typeof segment.id !== 'string' || typeof segment.text !== 'string'
         || !segment.text.trim() || !expected.has(segment.id) || restored.has(segment.id)) fail('response_structure')
       const allowed = expected.get(segment.id)
-      const seen = new Set()
+      let seen = 0
       const markerAt = /__NN_LITERAL_\d+_\d+__/y
       let cursor = 0
       while (cursor < segment.text.length) {
@@ -214,11 +202,12 @@ export function prepareTranslation(source, target = 'es') {
         if (start === -1) break
         markerAt.lastIndex = start
         const marker = markerAt.exec(segment.text)
-        if (!marker || !allowed.has(marker[0]) || seen.has(marker[0])) fail('markers')
-        seen.add(marker[0])
+        // El orden también cuenta: intercambiar literales puede invertir el sentido.
+        if (!marker || marker[0] !== allowed[seen]) fail('markers')
+        seen += 1
         cursor = start + marker[0].length
       }
-      if (seen.size !== allowed.size) fail('markers')
+      if (seen !== allowed.length) fail('markers')
       restored.set(segment.id, segment.text.replace(/__NN_LITERAL_\d+_\d+__/g, marker => literals.get(marker)))
     }
     const output = parts.map(part => Object.hasOwn(part, 'literal') ? part.literal : restored.get(part.id)).join('')

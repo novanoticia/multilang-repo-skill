@@ -84,6 +84,18 @@ test('los bloques de código en citas, listas y sangrías permanecen literales',
   }
 })
 
+test('los bloques de código en citas y listas anidadas permanecen literales', () => {
+  for (const opening of ['- > ~~~sh', '> - > ```sh', '- - > - ~~~', '1. > 2) ```', '- - ```sh']) {
+    const source = 'Texto anterior.\n\n' + opening + '\n  > echo contenido reservado\n  > ~~~\n'
+    const plan = prepareTranslation(source)
+    assert.ok(!plan.payload.includes('contenido reservado'), opening)
+    assert.equal(plan.segmentCount, 1, opening)
+    assert.equal(identityOf(plan), source)
+  }
+  const nested = prepareTranslation('- > Texto anidado sin código.\n')
+  assert.equal(nested.segmentCount, 1)
+})
+
 test('los spans de código admiten varios backticks y más de una línea', () => {
   const source = 'Usa ``comando `opaco`\ncontinuación ficticia`` con cuidado.\n'
   const plan = prepareTranslation(source)
@@ -202,6 +214,17 @@ test('intercambiar marcadores entre segmentos se rechaza aunque el inventario gl
   reply.segments[0].text = reply.segments[0].text.replace(first, second)
   reply.segments[1].text = reply.segments[1].text.replace(second, first)
   assert.throws(() => plan.restore(JSON.stringify(reply)))
+})
+
+test('cambiar el orden de los marcadores dentro de un segmento se rechaza', () => {
+  const plan = prepareTranslation('Copy `source` to `destination`.')
+  const reply = replyOf(plan)
+  const [first, second] = markersOf(reply.segments[0].text)
+  assert.ok(first && second && first !== second)
+  reply.segments[0].text = `Copia ${second} a ${first}.`
+  assert.throws(() => plan.restore(JSON.stringify(reply)), { code: 'markers' })
+  reply.segments[0].text = `Copia ${first} a ${second}.`
+  assert.equal(plan.restore(JSON.stringify(reply)), 'Copia `source` a `destination`.')
 })
 
 test('el límite de entrada se cuenta en bytes UTF-8', () => {

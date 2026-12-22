@@ -38,7 +38,8 @@ contiene solo los segmentos de texto y el idioma de destino; no incluye el
 contenido de los literales protegidos ni metadatos sobre la ruta seleccionada.
 
 La comprobación rechaza respuestas incompletas, segmentos desconocidos o
-repetidos y marcadores ausentes, duplicados o movidos a otro segmento. Una
+repetidos y marcadores ausentes, duplicados, desordenados o movidos a otro
+segmento. Una
 respuesta inválida no produce una traducción parcial.
 
 Esta protección es conservadora: un bloque ambiguo puede quedar sin traducir.
@@ -172,7 +173,7 @@ La [guía de pruebas](PRUEBAS.md) distingue comprobaciones locales simuladas,
 pruebas escritas para el kit oficial y comprobaciones reales pendientes.
 
 La integración tiene 15 escenarios locales simulados superados. Las funciones
-de preparación y reconstrucción tienen 19 pruebas locales superadas. Estas
+de preparación y reconstrucción tienen 21 pruebas locales superadas. Estas
 comprobaciones no utilizan un modelo real ni prueban el motor de Claude Code.
 
 La persona usuaria ha confirmado una traducción real del ejemplo sintético de

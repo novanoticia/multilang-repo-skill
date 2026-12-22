@@ -98,7 +98,7 @@ Claude Code `2.1.325`; no fue una ejecución del entorno de desarrollo.
 
 El 2026-12-22, en macOS con Claude Code `2.1.332`, la validación estricta pasó y el
 kit cargó los dos archivos: **14 pass y 0 fail** (plataforma). Con Node.js `24.21.0`
-pasaron también las 19 pruebas de funciones puras (local). No hubo llamadas a un
+pasaron también las 21 pruebas de funciones puras (local). No hubo llamadas a un
 modelo real.
 
 Los archivos `tests/panel.test.ts` y `tests/translation-panel.test.ts` contienen
