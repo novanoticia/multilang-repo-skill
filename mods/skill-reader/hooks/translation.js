@@ -1,3 +1,12 @@
+// restore() rechaza los cambios de orden de los literales, porque pueden invertir
+// el sentido. `reorders` marca los idiomas cuya gramática los exige a menudo:
+// ahí se aceptan dentro del mismo segmento y se comunican para revisarlos.
+export const LANGUAGES = [
+  { value: 'es', label: 'Español' },
+  { value: 'en', label: 'Inglés' },
+  { value: 'fr', label: 'Francés' },
+  { value: 'zh-Hans', label: 'Chino simplificado', reorders: true },
+]
 const MAX_SOURCE_BYTES = 64 * 1024
 const MAX_RESPONSE_BYTES = 512 * 1024
 const MAX_OUTPUT_CHARS = 90000
@@ -25,7 +34,7 @@ function technicalToken(token) {
 function fail(code) {
   const messages = {
     source: 'El original no es un texto válido para preparar la traducción.',
-    target: 'Esta versión solo admite español como idioma de destino.',
+    target: 'Esta versión solo admite español, inglés, francés o chino simplificado como idioma de destino.',
     source_limit: 'El original supera el límite de 64 KiB.',
     fragment_limit: 'El documento genera demasiados fragmentos para preparar la traducción.',
     response_limit: 'La respuesta supera el límite permitido.',
@@ -62,7 +71,8 @@ function containerFence(body) {
 
 export function prepareTranslation(source, target = 'es') {
   if (typeof source !== 'string' || !validControls(source)) fail('source')
-  if (target !== 'es') fail('target')
+  const language = LANGUAGES.find(candidate => candidate.value === target)
+  if (!language) fail('target')
   const encoder = new TextEncoder()
   if (source.length > MAX_SOURCE_BYTES || encoder.encode(source).length > MAX_SOURCE_BYTES) fail('source_limit')
 
@@ -180,21 +190,24 @@ export function prepareTranslation(source, target = 'es') {
 
   const payload = JSON.stringify({ target, segments })
   if (payload.length > MAX_RESPONSE_BYTES || encoder.encode(payload).length > MAX_RESPONSE_BYTES) fail('fragment_limit')
-  const restore = responseText => {
+  const restore = (responseText, onReorder = () => {}) => {
     if (typeof responseText !== 'string') fail('response_json')
     if (responseText.length > MAX_RESPONSE_BYTES || encoder.encode(responseText).length > MAX_RESPONSE_BYTES) fail('response_limit')
     let response
-    try { response = JSON.parse(responseText) } catch { fail('response_json') }
+    // Haiku envuelve a veces el JSON en un bloque de código: se acepta solo si ocupa toda la respuesta.
+    const fenced = /^\s*```(?:json)?[ \t]*\r?\n([^]*)\n```\s*$/.exec(responseText)
+    try { response = JSON.parse(fenced ? fenced[1] : responseText) } catch { fail('response_json') }
     if (!isRecord(response) || Object.keys(response).length !== 1 || !Array.isArray(response.segments)
       || response.segments.length !== segments.length) fail('response_structure')
     const restored = new Map()
+    let reordered = 0
     for (const segment of response.segments) {
       if (!isRecord(segment) || Object.keys(segment).length !== 2
         || !Object.hasOwn(segment, 'id') || !Object.hasOwn(segment, 'text')
         || typeof segment.id !== 'string' || typeof segment.text !== 'string'
         || !segment.text.trim() || !expected.has(segment.id) || restored.has(segment.id)) fail('response_structure')
       const allowed = expected.get(segment.id)
-      let seen = 0
+      const found = []
       const markerAt = /__NN_LITERAL_\d+_\d+__/y
       let cursor = 0
       while (cursor < segment.text.length) {
@@ -202,16 +215,20 @@ export function prepareTranslation(source, target = 'es') {
         if (start === -1) break
         markerAt.lastIndex = start
         const marker = markerAt.exec(segment.text)
-        // El orden también cuenta: intercambiar literales puede invertir el sentido.
-        if (!marker || marker[0] !== allowed[seen]) fail('markers')
-        seen += 1
+        if (!marker || !allowed.includes(marker[0]) || found.includes(marker[0])) fail('markers')
+        found.push(marker[0])
         cursor = start + marker[0].length
       }
-      if (seen !== allowed.length) fail('markers')
+      if (found.length !== allowed.length) fail('markers')
+      if (found.some((marker, position) => marker !== allowed[position])) {
+        if (!language.reorders) fail('markers')
+        reordered += 1
+      }
       restored.set(segment.id, segment.text.replace(/__NN_LITERAL_\d+_\d+__/g, marker => literals.get(marker)))
     }
     const output = parts.map(part => Object.hasOwn(part, 'literal') ? part.literal : restored.get(part.id)).join('')
     if (output.length > MAX_OUTPUT_CHARS || !validControls(output)) fail('output')
+    onReorder(reordered)
     return output
   }
   return Object.freeze({ payload, segmentCount: segments.length, restore })

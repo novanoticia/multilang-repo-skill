@@ -8,7 +8,8 @@ las líneas del original que cambian. Las frases de estado valen a la fecha de c
 No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).
 
 ### Añadido
-- `mods/skill-reader/`: mod opcional «Lector de skills» (0.3.0), un plugin independiente con su propia versión. Se
+- `mods/skill-reader/`: mod opcional «Lector de skills» (0.4.0), un plugin independiente con su propia versión. Traduce al
+  español, inglés, francés o chino simplificado; su panel está solo en español. Se
   instala aparte desde el marketplace del repositorio, como `novanoticia-lector-skills`; la skill no lo necesita.
 
 ### Corregido

@@ -122,6 +122,78 @@ test('Traducir realiza una petición preparada y conserva los literales del orig
   await ui.unmount()
 })
 
+test('cambiar de idioma descarta la traducción y la siguiente petición usa el nuevo', async ($, on) => {
+  const requests: { target: string, system: string }[] = []
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('fs.stat', () => ({ value: FILE }))
+  on('fs.read', () => ({ value: CONTENT }))
+  on('model.complete', ($, e) => {
+    requests.push({ target: JSON.parse(e.prompt).target, system: String(e.system) })
+    return { value: answerFor(e.prompt) }
+  })
+
+  await $.command.run({ command: 'skill-reader', args: '' })
+  const ui = await $.ui.mount(PANE)
+  await ui.input({ key: 'skill-path', text: 'elegida/SKILL.md', kind: 'change' })
+  await ui.press({ key: 'load-original' })
+  await ui.press({ key: 'translate' })
+  expect(await ui.find({ type: 'Text', text: TRANSLATED })).toBeDefined()
+
+  for (const [index, [value, name]] of [['en', 'inglés'], ['fr', 'francés'], ['zh-Hans', 'chino simplificado']].entries()) {
+    await ui.select({ key: 'target-language', value: value! })
+    expect(requests.length).toBe(index + 1)
+    expect(await ui.find({ type: 'Text', text: TRANSLATED })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: CONTENT })).toBeDefined()
+    await ui.press({ key: 'translate' })
+    expect(requests.length).toBe(index + 2)
+    expect(requests[index + 1]!.target).toBe(value)
+    expect(requests[index + 1]!.system.includes('al ' + name)).toBe(true)
+    expect(requests[index + 1]!.system.includes('español')).toBe(false)
+  }
+  expect(requests[0]!.target).toBe('es')
+  expect(requests[0]!.system.includes('al español')).toBe(true)
+
+  // Al volver a abrir el panel se recupera el idioma por defecto.
+  await $.command.run({ command: 'skill-reader', args: '' })
+  await ui.input({ key: 'skill-path', text: 'elegida/SKILL.md', kind: 'change' })
+  await ui.press({ key: 'load-original' })
+  await ui.press({ key: 'translate' })
+  expect(requests.at(-1)!.target).toBe('es')
+  await ui.unmount()
+})
+
+test('en chino, un cambio de orden de los literales se muestra con un aviso', async ($, on) => {
+  let swap = true
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('fs.stat', () => ({ value: FILE }))
+  on('fs.read', () => ({ value: CONTENT }))
+  on('model.complete', ($, e) => {
+    const answer = answerFor(e.prompt)
+    if (swap) {
+      const response = JSON.parse(answer.text)
+      const segment = response.segments.find((part: { text: string }) => part.text.includes('__NN_LITERAL_'))
+      const markers = segment.text.match(/__NN_LITERAL_\d+_\d+__/g)
+      segment.text = markers.reverse().join(' 和 ')
+      answer.text = JSON.stringify(response)
+    }
+    return { value: answer }
+  })
+
+  await $.command.run({ command: 'skill-reader', args: '' })
+  const ui = await $.ui.mount(PANE)
+  await ui.input({ key: 'skill-path', text: 'elegida/SKILL.md', kind: 'change' })
+  await ui.press({ key: 'load-original' })
+  await ui.select({ key: 'target-language', value: 'zh-Hans' })
+  await ui.press({ key: 'translate' })
+  expect(await ui.find({ type: 'Text', text: 'Completado' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /cambian de orden en 1 / })).toBeDefined()
+  swap = false
+  await ui.press({ key: 'translate' })
+  expect(await ui.find({ type: 'Text', text: 'Completado' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /cambian de orden/ })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('los resultados sin respuesta muestran error y conservan el original sin reintentar', async ($, on) => {
   const failures = [
     { isAnswered: false, reason: 'api-error', status: 429, error: 'rate_limit', usage: USAGE },

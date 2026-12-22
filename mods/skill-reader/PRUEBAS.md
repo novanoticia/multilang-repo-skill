@@ -1,6 +1,6 @@
 # Pruebas del lector de skills
 
-Esta guía corresponde a la versión `0.3.0`. Las pruebas automatizadas sustituyen
+Esta guía corresponde a la versión `0.4.0`. Las pruebas automatizadas sustituyen
 las llamadas al modelo y no consumen la cuenta. La prueba manual de traducción
 real sí envía contenido al proveedor configurado y puede consumir cuota o
 generar coste; solo se inicia al pulsar «Traducir» después de leer el aviso.
@@ -53,7 +53,7 @@ motor de Claude Code, no llaman a modelos y no necesitan credenciales. Se ejecut
 por separado porque el kit de mods no ofrece los módulos de Node.js que utiliza
 este archivo de pruebas.
 
-Resultado local: 19 pruebas superadas con Node.js `24.19.0`. Incluyen CRLF y
+Resultado local de la `0.4.0`: 25 pruebas superadas con Node.js `24.21.0`. Incluyen CRLF y
 espacios originales, fences y comentarios HTML, identificadores y URLs, colisiones
 de marcadores, intercambio entre segmentos, respuestas malformadas y límites.
 
@@ -99,10 +99,11 @@ Claude Code `2.1.325`; no fue una ejecución del entorno de desarrollo.
 El 2026-12-22, en macOS con Claude Code `2.1.332`, la validación estricta pasó y el
 kit cargó los dos archivos: **14 pass y 0 fail** (plataforma). Con Node.js `24.21.0`
 pasaron también las 21 pruebas de funciones puras (local). No hubo llamadas a un
-modelo real.
+modelo real. Ambos resultados son de la `0.3.0`; con la `0.4.0`, en el mismo equipo y
+fecha, la validación pasó y el kit dio **16 pass y 0 fail** (plataforma).
 
 Los archivos `tests/panel.test.ts` y `tests/translation-panel.test.ts` contienen
-14 pruebas escritas: seis del lector y ocho de la integración de traducción.
+16 pruebas escritas: seis del lector y diez de la integración de traducción.
 Sustituyen las lecturas, las respuestas del modelo y el resto de llamadas necesarias
 mediante el kit `claude-code/testing`. No leen las skills instaladas ni contactan
 con un proveedor real.
@@ -112,7 +113,8 @@ carga expresa del archivo, conservación del texto, rutas y tamaños inválidos,
 descarte de lecturas tardías. Las pruebas de traducción comprueban la ausencia
 de peticiones automáticas, la llamada expresa y su contenido preparado, los
 estados de éxito y error, la conservación del original, los resultados inválidos,
-la interrupción y el caso sin prosa traducible.
+la interrupción, el caso sin prosa traducible, el cambio de idioma y el aviso de
+cambio de orden en chino.
 
 Un fallo al validar o al ejecutar debe corregirse antes de afirmar compatibilidad
 con la versión concreta mostrada por `claude --version`.
@@ -179,12 +181,13 @@ Keep the identifier R17 unchanged and the URL https://example.invalid/guide.
 1. Usa una copia actualizada del repositorio y carga el mod con el
    comando anterior. Ejecuta `/skill-reader`.
 2. Introduce la ruta de ese archivo y pulsa «Cargar original». Antes de traducir,
-   comprueba que el original se ve y que el selector indica «Español».
+   comprueba que el original se ve y elige el idioma en el selector (por defecto,
+   «Español»).
 3. Lee el aviso de envío y consumo. Solo si quieres realizar la petición real,
    pulsa «Traducir» una vez.
 4. Comprueba «Traduciendo…» y después «Completado», o anota el mensaje breve de
    «Error». El mod solicita Haiku aunque la conversación use otro modelo.
-5. En «Traducción», comprueba que la prosa está en español. Los metadatos iniciales,
+5. En «Traducción», comprueba que la prosa está en el idioma elegido. Los metadatos iniciales,
    el código, `Read`, `docs/guide.md`, `R17` y la URL deben mantenerse literalmente.
 6. Usa «Original» para comparar. Confirma que el archivo del editor no ha cambiado
    y que la traducción no se añadió a la conversación del agente.
@@ -199,6 +202,26 @@ Los recuentos mostrados son tokens comunicados por Claude Code, no dinero.
 Revisa la fidelidad de la prosa por separado de la conservación de los literales.
 Los bloques ambiguos, en particular código dentro de listas o citas, pueden
 quedar sin traducir por la protección conservadora del prototipo.
+
+## Traducciones reales por idioma
+
+El 2026-12-22 se tradujeron dos ejemplos sintéticos en español con `claude-haiku-5-5`,
+usando las instrucciones y la reconstrucción del mod desde un script con `claude -p`,
+fuera del panel (plataforma parcial: no prueba `$.model.complete` ni la interfaz).
+
+| Destino | Resultado |
+| --- | --- |
+| Inglés | 2 de 2 aceptadas, con los literales en su orden. |
+| Francés | 2 de 2 aceptadas, con los literales en su orden. |
+| Chino simplificado, exigiendo el orden | 1 de 3 aceptada; 2 rechazadas por el orden. |
+| Chino simplificado, exigiendo el orden con más instrucciones | 0 de 6: 3 por el orden y 3 por devolver el JSON entre marcas de código. |
+| Chino simplificado, admitiendo otro orden | 4 de 6 aceptadas, todas con aviso de orden; 2 rechazadas por devolver el JSON entre marcas de código. |
+
+Después se admitió el JSON dentro de un único bloque de código. Con ese cambio, las dos
+respuestas guardadas que se habían rechazado por ello se aceptan, sin llamadas nuevas.
+
+Son muestras pequeñas: orientan, no miden una tasa. La lectura de los resultados la
+hizo un modelo; falta la revisión humana en los tres idiomas.
 
 ## Directorio de Claude
 

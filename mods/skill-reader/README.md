@@ -2,20 +2,23 @@
 
 ![Icono de NovaNoticia · Lector de skills](.claude-plugin/icon.png)
 
-Componente opcional y separado de `multilang-repo-skill`. La versión `0.3.0`
+Componente opcional y separado de `multilang-repo-skill`. La versión `0.4.0`
 implementa la lectura de un `SKILL.md` elegido expresamente y una traducción
-de lectura al español, solicitada solo al pulsar «Traducir». La integración
+de lectura al español, inglés, francés o chino simplificado, solicitada solo al pulsar «Traducir». La integración
 con el modelo cuenta con una comprobación humana de un ejemplo sintético en
-Claude Code `2.1.325`. La suite oficial ha superado sus 14 pruebas en el equipo
-de la persona usuaria, según la salida que ha comunicado.
+Claude Code `2.1.325`. La versión `0.3.0` superó las 14 pruebas
+de la suite oficial en el equipo de la persona usuaria, según la salida que comunicó.
+Los textos del panel están solo en español.
 
 El identificador del plugin es `novanoticia-lector-skills`. Su carpeta es
 `mods/skill-reader/` y el comando es `/skill-reader`.
 
 ## Función del prototipo
 
-El panel permite cargar un archivo local, elegir «Español» en un selector
-ampliable y solicitar su traducción. Antes del botón se explica qué se enviará
+El panel permite cargar un archivo local, elegir el idioma de destino en un
+selector y solicitar su traducción. El español es el valor por defecto y se recupera
+al volver a abrir el panel. No se detecta el idioma del original: pedir el mismo
+idioma consume uso sin provecho. Antes del botón se explica qué se enviará
 y que puede consumir uso o generar coste. Los estados son «Preparado»,
 «Traduciendo…», «Completado» y «Error», además del estado de lectura del archivo.
 
@@ -40,7 +43,14 @@ contenido de los literales protegidos ni metadatos sobre la ruta seleccionada.
 La comprobación rechaza respuestas incompletas, segmentos desconocidos o
 repetidos y marcadores ausentes, duplicados, desordenados o movidos a otro
 segmento. Una
-respuesta inválida no produce una traducción parcial.
+respuesta inválida no produce una traducción parcial. Se admite que el JSON venga
+dentro de un único bloque de código, si no hay ningún otro texto alrededor.
+
+En chino, la gramática pide a menudo adelantar condiciones y complementos. Solo en
+ese idioma se admite otro orden de los marcadores dentro de su segmento; siguen
+siendo obligatorios todos, una sola vez y en su sitio. Si el orden cambia, el panel
+avisa de en cuántos fragmentos, porque un intercambio podría invertir el sentido y
+hay que compararlos con el original.
 
 Esta protección es conservadora: un bloque ambiguo puede quedar sin traducir.
 Si un bloque de código comienza dentro de una lista o cita, esta primera
@@ -181,8 +191,8 @@ interceptan ni aprueban permisos o llamadas a herramientas de Claude.
 La [guía de pruebas](PRUEBAS.md) distingue comprobaciones locales simuladas,
 pruebas escritas para el kit oficial y comprobaciones reales pendientes.
 
-La integración tiene 15 escenarios locales simulados superados. Las funciones
-de preparación y reconstrucción tienen 21 pruebas locales superadas. Estas
+La integración de la `0.3.0` tiene 15 escenarios locales simulados superados. Las funciones
+de preparación y reconstrucción tienen 25 pruebas locales superadas. Estas
 comprobaciones no utilizan un modelo real ni prueban el motor de Claude Code.
 
 La persona usuaria ha confirmado una traducción real del ejemplo sintético de
@@ -206,6 +216,11 @@ persona usuaria.
 El 2026-12-22, en macOS con Claude Code `2.1.332`, la validación estricta pasó y el
 kit oficial cargó los dos archivos: 14 pruebas superadas y ninguna fallida
 (plataforma). No se repitió la traducción con un modelo real.
+
+Ese mismo día, la `0.4.0` superó la validación estricta y las 16 pruebas del kit. Se
+hicieron además traducciones reales de ejemplos sintéticos con Haiku, fuera del
+panel; [PRUEBAS.md](PRUEBAS.md) detalla los resultados y los rechazos. Ninguna
+persona ha revisado todavía las traducciones al inglés, al francés ni al chino.
 
 La versión mínima compatible sigue pendiente de determinar. Desktop y VS Code
 no se han probado.

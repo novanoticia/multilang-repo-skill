@@ -25,8 +25,8 @@ O copiando la carpeta de la skill a mano: `skills/multilang-repo-skill/` va en `
 `/skills`.
 
 El repositorio ofrece aparte un mod opcional para Claude Code, el
-[Lector de skills](mods/skill-reader/README.md): muestra un `SKILL.md` y pide su traducción al español
-solo cuando pulsas «Traducir», con cargo a tu uso. No hace falta para la skill ni se instala con ella:
+[Lector de skills](mods/skill-reader/README.md): muestra un `SKILL.md` y pide su traducción al español,
+inglés, francés o chino simplificado solo cuando pulsas «Traducir», con cargo a tu uso. No hace falta para la skill ni se instala con ella:
 
 ```
 /plugin install novanoticia-lector-skills@multilang-repo-skill
