@@ -3,9 +3,13 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
-## Sin publicar — 2026-12-22 (solo documentación)
+## Sin publicar — 2026-12-22 (documentación y mod opcional)
 
 No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).
+
+### Añadido
+- `mods/skill-reader/`: mod opcional «Lector de skills» (0.3.0), un plugin independiente con su propia versión. Se
+  instala aparte desde el marketplace del repositorio, como `novanoticia-lector-skills`; la skill no lo necesita.
 
 ### Corregido
 - `README.md`, `README.en.md` y `docs/VALIDACION.md` decían que la skill no había tenido uso real en proyectos.

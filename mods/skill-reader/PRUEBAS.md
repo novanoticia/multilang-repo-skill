@@ -202,12 +202,8 @@ quedar sin traducir por la protección conservadora del prototipo.
 
 ## Directorio de Claude
 
-Repite la validación del borrador con la carpeta `mods/skill-reader` y la rama
-`main`, una vez fusionada. Los avisos de capacidad pueden seguir apareciendo.
-Un resultado del portal no sustituye la ejecución de las pruebas anteriores.
-La suite oficial cuenta con 14 pruebas superadas y la traducción real del ejemplo
-sintético, con comprobación humana. Falta validar el último commit en el portal y
-completar la revisión y publicación. La instalación desde el directorio todavía
-no se ha probado. Vuelve a ejecutar las pruebas si cambia el código o los tests.
+El mod no se puede enviar por ahora: el portal lo reserva a organizaciones
+verificadas (aviso visto el 2026-12-22). Consulta el [README](README.md). Vuelve a
+ejecutar las pruebas anteriores si cambia el código o los tests.
 
 Elaborado con asistencia de IA; requiere revisión humana.

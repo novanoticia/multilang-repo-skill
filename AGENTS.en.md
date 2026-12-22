@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=6877aa04df4d estado=borrador-ia -->
+<!-- i18n fuente-sha256=881249469a61 estado=borrador-ia -->
 
 # AGENTS.md
 
@@ -8,11 +8,12 @@ What you need to know before touching anything in this repository. It applies to
 
 A Claude Code plugin with a single skill, `multilang-repo-skill`, that guides an agent to make a
 repository multilingual. The product is mostly normative prose: rules with an identifier that another
-agent reads and follows. The only executable code is four helper scripts and their tests.
+agent reads and follows. Its only executable code is four helper scripts and their tests. Separately,
+`mods/skill-reader/` is an independent plugin (a JavaScript mod) with its own manifest and version.
 
 ```
 .claude-plugin/plugin.json            plugin manifest (name, version, author, license)
-.claude-plugin/marketplace.json       single-plugin marketplace (source: "./")
+.claude-plugin/marketplace.json       marketplace with two plugins: the skill (source: "./") and the mod
 skills/multilang-repo-skill/SKILL.md  core: loaded whole on every invocation
 skills/multilang-repo-skill/references/  modules that the agent reads only if they are activated
 skills/multilang-repo-skill/assets/      templates that the agent copies next to its log
@@ -20,6 +21,7 @@ skills/multilang-repo-skill/i18n/        mirror translation into English (en/), 
 skills/multilang-repo-skill/scripts/     verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py,
                                       comprobar_paridad.py
 skills/multilang-repo-skill/scripts/tests/  unittest tests of the four scripts
+mods/skill-reader/                    optional mod “Lector de skills”; its tests, in PRUEBAS.md
 README.en.md, AGENTS.en.md            English translations of these two documents
 CHANGELOG.md                          changes by version, with the approved exceptions
 docs/                                 audit, traceability, validation and report (not part of the skill)
@@ -38,6 +40,14 @@ Today there are **149 tests** and all of them pass. If you see fewer, one is not
 ```bash
 claude plugin validate --strict .                 # manifest, marketplace and skill
 wc -l skills/multilang-repo-skill/SKILL.md        # must stay below 500
+```
+
+If you touch the mod (CI does not run its tests):
+
+```bash
+claude plugin validate --strict ./mods/skill-reader
+claude plugin test ./mods/skill-reader
+node mods/skill-reader/tests/translation.node.test.mjs
 ```
 
 Parity of the translations: no errors or warnings, with the AI note in both documents.

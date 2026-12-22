@@ -6,11 +6,12 @@ Lo que hay que saber antes de tocar nada en este repositorio. Vale para agentes 
 
 Un plugin de Claude Code con una sola skill, `multilang-repo-skill`, que guía a un agente para hacer
 multiidioma un repositorio. El producto es sobre todo prosa normativa: reglas con identificador que
-otro agente lee y sigue. El único código ejecutable son cuatro scripts de apoyo y sus pruebas.
+otro agente lee y sigue. Su único código ejecutable son cuatro scripts de apoyo y sus pruebas. Aparte,
+`mods/skill-reader/` es un plugin independiente (un mod en JavaScript) con su propio manifiesto y versión.
 
 ```
 .claude-plugin/plugin.json            manifiesto del plugin (nombre, versión, autor, licencia)
-.claude-plugin/marketplace.json       marketplace de un solo plugin (source: "./")
+.claude-plugin/marketplace.json       marketplace con dos plugins: la skill (source: "./") y el mod
 skills/multilang-repo-skill/SKILL.md  núcleo: se carga entero en cada invocación
 skills/multilang-repo-skill/references/  módulos que el agente lee solo si se activan
 skills/multilang-repo-skill/assets/      plantillas que el agente copia junto a su registro
@@ -18,6 +19,7 @@ skills/multilang-repo-skill/i18n/        traducción espejo al inglés (en/), GL
 skills/multilang-repo-skill/scripts/     verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py,
                                       comprobar_paridad.py
 skills/multilang-repo-skill/scripts/tests/  pruebas unittest de los cuatro scripts
+mods/skill-reader/                    mod opcional «Lector de skills»; sus pruebas, en PRUEBAS.md
 README.en.md, AGENTS.en.md            traducciones al inglés de estos dos documentos
 CHANGELOG.md                          cambios por versión, con las excepciones aprobadas
 docs/                                 auditoría, trazabilidad, validación e informe (no forman parte de la skill)
@@ -36,6 +38,14 @@ Hoy son **149 pruebas** y salen todas en verde. Si ves menos, alguna no se está
 ```bash
 claude plugin validate --strict .                 # manifiesto, marketplace y skill
 wc -l skills/multilang-repo-skill/SKILL.md        # debe quedar por debajo de 500
+```
+
+Si tocas el mod (el CI no ejecuta sus pruebas):
+
+```bash
+claude plugin validate --strict ./mods/skill-reader
+claude plugin test ./mods/skill-reader
+node mods/skill-reader/tests/translation.node.test.mjs
 ```
 
 Paridad de las traducciones: sin errores ni avisos, con la nota de IA en los dos documentos.
