@@ -56,15 +56,24 @@ Si el documento genera demasiados fragmentos, falla la preparación antes de
 llamar al modelo. Estos límites no garantizan que el proveedor acepte una
 petición ni que la salida quepa en el límite de generación.
 
-## Carga, uso y retirada
+## Instalación, uso y retirada
 
-Desde la raíz de una copia del repositorio, carga el componente para una sesión:
+Desde el marketplace de este repositorio (Claude Code `2.1.275` o posterior):
+
+```text
+/plugin install novanoticia-lector-skills --marketplace novanoticia/multilang-repo-skill
+```
+
+Para retirarlo, usa `/plugin uninstall novanoticia-lector-skills@multilang-repo-skill`.
+
+Para probarlo sin instalarlo, desde la raíz de una copia del repositorio, cárgalo
+para una sesión:
 
 ```bash
 claude --plugin-dir ./mods/skill-reader
 ```
 
-Dentro de esa sesión:
+Dentro de la sesión:
 
 1. Ejecuta `/skill-reader`.
 2. Introduce una ruta local, por ejemplo
@@ -102,7 +111,7 @@ Quien reciba solo esa carpeta puede cargarla desde el directorio que la contiene
 claude --plugin-dir ./skill-reader
 ```
 
-Esta entrega de desarrollo no está publicada todavía en el directorio de Claude.
+No está publicado en el directorio de Claude.
 La carpeta incluye su [licencia MIT](LICENSE); consérvala al compartirla.
 
 ## Privacidad, lectura y consumo
@@ -206,46 +215,14 @@ Comprobación local del icono: PNG válido de 1254 × 1254 píxeles y
 
 ## Publicación en el directorio de Claude
 
-El objetivo es publicarlo por separado para Claude Code. En el portal, usa la
-carpeta de plugin `mods/skill-reader`, no la raíz del repositorio. El manifiesto
-y el marketplace de la raíz no se modifican para desarrollar este componente.
+No está publicado. El 2026-12-22, el [portal de
+desarrollo](https://claude.ai/directory/manage) avisa de que solo las organizaciones
+verificadas pueden enviar un plugin que incluya un mod, y la de este repositorio no
+lo está. Por eso se distribuye desde el marketplace propio.
 
-Abre el envío existente de esta carpeta en el [portal de
-desarrollo](https://claude.ai/directory/manage) y comprueba los datos de origen:
-
-| Campo del portal | Valor |
-| --- | --- |
-| Repository | `https://github.com/novanoticia/multilang-repo-skill` |
-| Plugin path | `mods/skill-reader` |
-| Branch or tag | `main` |
-
-El envío se preparó con la rama `skill-reader-prototipo`; cámbiala por `main` en el
-portal una vez fusionada la carpeta.
-
-Selecciona «Validate» o «Re-validate» después del último commit. La validación
-corresponde a un commit concreto; una validación anterior no cubre cambios nuevos.
-El mod no necesita una entrada en el marketplace raíz para este envío.
-
-La validación de plataforma de la versión anterior, comunicada por la persona
-usuaria, pasó con avisos: reconoció un mod, ningún servidor MCP, el nombre,
-el editor y el icono. Esto no comprueba el funcionamiento del lector ni
-sustituye el escaneo y la revisión posteriores a una solicitud. La versión
-`0.3.0` necesita una validación nueva.
-
-El portal ha mostrado `LOCAL_CODE_MOD` y `LOCAL_CODE_FILE_TYPE` como avisos que
-todavía no rechazan este mod, anunciando una futura restricción para
-organizaciones no Verified. Ese resultado no garantiza la admisión ni las
-actualizaciones futuras. No se ha confirmado una fecha de entrada en vigor.
-
-El portal advierte que el icono de la ficha se toma solo al guardar o enviar
-el plugin por primera vez. Añadirlo a otra versión no garantiza cambiar la
-imagen de una ficha ya guardada.
-
-La suite oficial y la traducción real del ejemplo sintético ya cuentan con los
-resultados descritos arriba. Falta validar el commit actual en el portal y
-completar su revisión y publicación. La instalación desde una ficha publicada
-todavía no se ha probado. Los resultados locales no garantizan la admisión en
-el directorio.
+Si esa condición cambia, el envío usaría la carpeta `mods/skill-reader` y la rama
+`main`, con una validación nueva: la última que se hizo en el portal corresponde a
+una versión anterior a la `0.3.0`.
 
 ## Referencias oficiales
 

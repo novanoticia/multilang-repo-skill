@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=775221a2312b estado=borrador-ia -->
+<!-- i18n fuente-sha256=fc53f9781ca9 estado=borrador-ia -->
 
 # MultiLang Repo Skill
 
@@ -24,6 +24,15 @@ As a plugin, from this repository:
 
 Or by copying the skill's folder by hand: `skills/multilang-repo-skill/` goes in `~/.claude/skills/` (for
 all your projects) or in `.claude/skills/` of a repository. Check that it shows up with `/skills`.
+
+The repository separately offers an optional mod for Claude Code, the
+[skill reader](mods/skill-reader/README.md) (in Spanish): it shows a `SKILL.md` and requests its translation
+into Spanish only when you press «Traducir», counting against your usage. The skill does not need it, nor
+is it installed with the skill:
+
+```
+/plugin install novanoticia-lector-skills@multilang-repo-skill
+```
 
 ## Examples
 

@@ -1,6 +1,6 @@
 {
   "name": "multilang-repo-skill",
-  "description": "Marketplace de un solo plugin: MultiLang Repo Skill",
+  "description": "MultiLang Repo Skill y, por separado, el mod opcional Lector de skills",
   "owner": {
     "name": "novanoticia",
     "url": "https://github.com/novanoticia"
@@ -10,6 +10,11 @@
       "name": "multilang-repo-skill",
       "source": "./",
       "description": "Guía a un agente para hacer multiidioma un repositorio con rigor proporcional, permiso por cada publicación y evidencias de nivel declarado."
+    },
+    {
+      "name": "novanoticia-lector-skills",
+      "source": "./mods/skill-reader",
+      "description": "Mod opcional: lee un SKILL.md elegido y, solo al pulsar «Traducir», pide a Haiku una traducción de lectura al español. No modifica el original."
     }
   ]
 }
