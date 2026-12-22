@@ -3,6 +3,14 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-22 (solo documentación)
+
+No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).
+
+### Corregido
+- `README.md`, `README.en.md` y `docs/VALIDACION.md` decían que la skill no había tenido uso real en proyectos.
+  Consta uno: `whatsapp-ai-changelog-plugin` (PR #1 a #3, 2026-10-11). La falta de revisión humana sigue constando.
+
 ## 9.2.0 — 2026-10-13
 
 ### Añadido

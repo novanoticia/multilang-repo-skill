@@ -143,7 +143,8 @@ v2) y `-r3.md` (v3). Las respuestas íntegras de los ejecutores están en `evalu
 
 ## 7. Límites pendientes
 
-- No hay revisión humana de la skill ni uso real en proyectos.
+- No hay revisión humana de la skill. Tampoco había uso real en proyectos al validar la 9.0.0; desde el
+  2026-10-11 consta uno, `whatsapp-ai-changelog-plugin` (PR #1 a #3 de ese repositorio, `plataforma`).
 - Las aclaraciones posteriores a la v3 (D4 frente a «sin avisos nuevos», cómo explicar D1 a la
   persona, P10 con «CI en verde», R5 con decisiones acopladas, R16, la Fase 2 con escala y módulos,
   la nota de IA en documentos ajenos, P7, el registro de pendientes y las correcciones de la revisión
