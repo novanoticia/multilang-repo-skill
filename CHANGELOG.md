@@ -9,7 +9,9 @@ No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).
 
 ### Corregido
 - `README.md`, `README.en.md` y `docs/VALIDACION.md` decían que la skill no había tenido uso real en proyectos.
-  Consta uno: `whatsapp-ai-changelog-plugin` (PR #1 a #3, 2026-10-11). La falta de revisión humana sigue constando.
+  Constan dos: `whatsapp-ai-changelog-plugin` (PR #1 a #3, 2026-10-11) y `pablo-things3` (PR #5, 2026-12-22). Se
+  explica que la prueba de la invocación son registros de sesión no publicados y que los PR solo muestran el
+  resultado. La falta de revisión humana sigue constando.
 
 ## 9.2.0 — 2026-10-13
 
