@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=8281929209cd estado=borrador-ia -->
+<!-- i18n fuente-sha256=775221a2312b estado=borrador-ia -->
 
 # MultiLang Repo Skill
 
@@ -88,14 +88,18 @@ addendum in [docs/VALIDACION.md](docs/VALIDACION.md)):
   new reference. Regression (`simulada`, rounds 4 to 6): no reproducible failures, but E-10 cites the `<!-- i18n:inicio -->` marker in 5 of 8 runs (8 of 8 on 9.1.3), which since 2026-10-13 no longer counts as a failure and E-13 failed 1 of 6 (0 of 5 on 9.1.3); it suggests an effect of 9.1.4, without proving it.
 - **9.2.0:** languages `fr`, `zh-Hans` and `hi` (19 files each, `borrador-ia`; Hindi `experimental`); `zh-Hant`/`zh-TW` do not fall back to `zh-Hans`. Round-7 regression (`simulada`): 30 runs, 30 PASS (E-21 by equivalent, not literal), graded by three independent evaluators (details in [docs/ESCENARIOS-9.2.0.md](docs/ESCENARIOS-9.2.0.md)).
 
-Real use: as of 2026-12-22 it is on record in one project, `whatsapp-ai-changelog-plugin`, with PRs
-[#1](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/1),
-[#2](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/2) and
-[#3](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/3) of 2026-10-11, published in its
-versions 1.6.0, 1.7.0 and 1.7.1 (`plataforma`). Those PRs leave the
-translations pending human review.
+Real use (`plataforma`): as of 2026-12-22 two projects are on record, both with the skill installed as a plugin in
+Claude Code and invoked on the repository:
 
-Limits: it has had no human review and its real use is limited to that project; the scenarios are simulations with one to
+- `whatsapp-ai-changelog-plugin`, 2026-10-11, invoked with 9.1.0: PRs [#1](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/1), [#2](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/2) and [#3](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/3),
+  published in its versions 1.6.0, 1.7.0 and 1.7.1.
+- `pablo-things3`, 2026-12-22, with 9.2.0: PR [#5](https://github.com/novanoticia/pablo-things3/pull/5).
+
+The invocation is on record in the logs of those sessions, which are not published; the PRs show the result, but do not
+prove on their own which skill was used. The level refers to the use of this skill, not to the result: those translations
+still have no human review, and their activation on each platform is not on record as tested.
+
+Limits: it has had no human review and its real use is limited to those two projects; the scenarios are simulations with one to
 ten runs each. The translations (en, fr, zh-Hans, hi) are a `borrador-ia` that no person has reviewed. Activation and the 17
 scenarios of 9.0.0 were measured with the `description` and the text of 9.0.0: 9.1.x changes them
 (`description` from 966 to 1023 characters and a new block in `SKILL.md`) and they have not been repeated

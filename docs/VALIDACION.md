@@ -144,7 +144,9 @@ v2) y `-r3.md` (v3). Las respuestas íntegras de los ejecutores están en `evalu
 ## 7. Límites pendientes
 
 - No hay revisión humana de la skill. Tampoco había uso real en proyectos al validar la 9.0.0; desde el
-  2026-10-11 consta uno, `whatsapp-ai-changelog-plugin` (PR #1 a #3 de ese repositorio, `plataforma`).
+  2026-10-11 consta en `whatsapp-ai-changelog-plugin` (PR #1 a #3, invocada con la 9.1.0) y desde el 2026-12-22 en
+  `pablo-things3` (PR #5, 9.2.0), en ambos casos instalada como plugin en Claude Code (`plataforma`). La
+  invocación consta en los registros de sesión, no publicados; los PR solo muestran el resultado.
 - Las aclaraciones posteriores a la v3 (D4 frente a «sin avisos nuevos», cómo explicar D1 a la
   persona, P10 con «CI en verde», R5 con decisiones acopladas, R16, la Fase 2 con escala y módulos,
   la nota de IA en documentos ajenos, P7, el registro de pendientes y las correcciones de la revisión
