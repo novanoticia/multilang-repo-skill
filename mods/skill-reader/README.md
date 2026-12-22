@@ -193,6 +193,10 @@ una prueba mínima externa reprodujo ese problema y su causa sigue sin determina
 Ese resultado se distingue de la ejecución satisfactoria comunicada por la
 persona usuaria.
 
+El 2026-12-22, en macOS con Claude Code `2.1.332`, la validación estricta pasó y el
+kit oficial cargó los dos archivos: 14 pruebas superadas y ninguna fallida
+(plataforma). No se repitió la traducción con un modelo real.
+
 La versión mínima compatible sigue pendiente de determinar. Desktop y VS Code
 no se han probado.
 
@@ -212,7 +216,10 @@ desarrollo](https://claude.ai/directory/manage) y comprueba los datos de origen:
 | --- | --- |
 | Repository | `https://github.com/novanoticia/multilang-repo-skill` |
 | Plugin path | `mods/skill-reader` |
-| Branch or tag | `skill-reader-prototipo` |
+| Branch or tag | `main` |
+
+El envío se preparó con la rama `skill-reader-prototipo`; cámbiala por `main` en el
+portal una vez fusionada la carpeta.
 
 Selecciona «Validate» o «Re-validate» después del último commit. La validación
 corresponde a un commit concreto; una validación anterior no cubre cambios nuevos.

@@ -96,6 +96,11 @@ con la salida completa, dio **14 pass y 0 fail** en dos archivos. La prueba de
 cambiar la ruta también pasó. Es un resultado de plataforma comunicado en
 Claude Code `2.1.325`; no fue una ejecución del entorno de desarrollo.
 
+El 2026-12-22, en macOS con Claude Code `2.1.332`, la validación estricta pasó y el
+kit cargó los dos archivos: **14 pass y 0 fail** (plataforma). Con Node.js `24.21.0`
+pasaron también las 19 pruebas de funciones puras (local). No hubo llamadas a un
+modelo real.
+
 Los archivos `tests/panel.test.ts` y `tests/translation-panel.test.ts` contienen
 14 pruebas escritas: seis del lector y ocho de la integración de traducción.
 Sustituyen las lecturas, las respuestas del modelo y el resto de llamadas necesarias
@@ -171,7 +176,7 @@ echo "read-only example"
 Keep the identifier R17 unchanged and the URL https://example.invalid/guide.
 ````
 
-1. Usa una copia actualizada de `skill-reader-prototipo` y carga el mod con el
+1. Usa una copia actualizada del repositorio y carga el mod con el
    comando anterior. Ejecuta `/skill-reader`.
 2. Introduce la ruta de ese archivo y pulsa «Cargar original». Antes de traducir,
    comprueba que el original se ve y que el selector indica «Español».
@@ -198,7 +203,7 @@ quedar sin traducir por la protección conservadora del prototipo.
 ## Directorio de Claude
 
 Repite la validación del borrador con la carpeta `mods/skill-reader` y la rama
-`skill-reader-prototipo`. Los avisos de capacidad pueden seguir apareciendo.
+`main`, una vez fusionada. Los avisos de capacidad pueden seguir apareciendo.
 Un resultado del portal no sustituye la ejecución de las pruebas anteriores.
 La suite oficial cuenta con 14 pruebas superadas y la traducción real del ejemplo
 sintético, con comprobación humana. Falta validar el último commit en el portal y
