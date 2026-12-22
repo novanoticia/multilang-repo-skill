@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { prepareTranslation } from '../hooks/translation.js'
+import { LANGUAGES, prepareTranslation } from '../hooks/translation.js'
 
 const requestOf = plan => JSON.parse(plan.payload)
 const replyOf = plan => ({ segments: requestOf(plan).segments.map(segment => ({ ...segment })) })
@@ -270,9 +270,49 @@ test('se rechazan controles no admitidos en entrada y respuesta', () => {
   assert.equal(identityOf(prepareTranslation(source)), source)
 })
 
-test('solo se admite español y una entrada de texto; el vacío no requiere segmentos', () => {
-  assert.throws(() => prepareTranslation('texto', 'en'))
-  assert.throws(() => prepareTranslation('texto', null))
+test('se admiten español, inglés, francés y chino simplificado, y la petición lleva el idioma elegido', () => {
+  assert.deepEqual(LANGUAGES.map(language => language.value), ['es', 'en', 'fr', 'zh-Hans'])
+  for (const { value } of LANGUAGES) {
+    const plan = prepareTranslation('Lee `echo dato` con cuidado.', value)
+    assert.equal(requestOf(plan).target, value)
+    assert.equal(identityOf(plan), 'Lee `echo dato` con cuidado.')
+  }
+})
+
+test('solo el chino admite reordenar literales dentro de un segmento, y lo comunica', () => {
+  const source = 'Copia `origen` a `destino`.\n\n```sh\nx\n```\n\nLee `guia`.'
+  const swap = plan => {
+    const reply = replyOf(plan)
+    const [first, second] = markersOf(reply.segments[0].text)
+    reply.segments[0].text = `先看 ${second}，再看 ${first}。`
+    return JSON.stringify(reply)
+  }
+  for (const target of ['es', 'en', 'fr']) {
+    const plan = prepareTranslation(source, target)
+    assert.throws(() => plan.restore(swap(plan)), { code: 'markers' })
+  }
+  const plan = prepareTranslation(source, 'zh-Hans')
+  const counts = []
+  assert.match(plan.restore(swap(plan), count => counts.push(count)), /先看 `destino`，再看 `origen`。/)
+  plan.restore(JSON.stringify(replyOf(plan)), count => counts.push(count))
+  assert.deepEqual(counts, [1, 0])
+})
+
+test('en chino se siguen rechazando literales ausentes, repetidos, ajenos o malformados', () => {
+  const plan = prepareTranslation('Copia `origen` a `destino`.\n\n```sh\nx\n```\n\nLee `guia`.', 'zh-Hans')
+  const [[first, second], [other]] = requestOf(plan).segments.map(segment => markersOf(segment.text))
+  for (const text of [first, `${first} ${first}`, `${first} ${second} ${first}`, `${first} ${other}`,
+    `${second} ${first} ${other}`, `${first} __NN_LITERAL_0_`]) {
+    const reply = replyOf(plan)
+    reply.segments[0].text = text
+    assert.throws(() => plan.restore(JSON.stringify(reply)), { code: 'markers' }, text)
+  }
+})
+
+test('otros idiomas y entradas que no son texto se rechazan; el vacío no requiere segmentos', () => {
+  for (const target of ['de', 'hi', 'zh', 'zh-Hant', 'ES', 'en-GB', '', null, {}]) {
+    assert.throws(() => prepareTranslation('texto', target), { code: 'target' })
+  }
   for (const value of [null, undefined, 1, {}, []]) assert.throws(() => prepareTranslation(value))
   const plan = prepareTranslation('')
   assert.equal(plan.segmentCount, 0)

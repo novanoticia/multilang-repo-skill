@@ -14,7 +14,7 @@
     {
       "name": "novanoticia-lector-skills",
       "source": "./mods/skill-reader",
-      "description": "Mod opcional: lee un SKILL.md elegido y, solo al pulsar «Traducir», pide a Haiku una traducción de lectura al español. No modifica el original."
+      "description": "Mod opcional: lee un SKILL.md elegido y, solo al pulsar «Traducir», pide a Haiku una traducción de lectura al español, inglés, francés o chino simplificado. No modifica el original."
     }
   ]
 }
