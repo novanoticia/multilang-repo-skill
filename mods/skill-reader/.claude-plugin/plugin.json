@@ -1,0 +1,12 @@
+{
+  "name": "novanoticia-lector-skills",
+  "displayName": "NovaNoticia · Lector de skills",
+  "version": "0.3.0",
+  "icon": "./.claude-plugin/icon.png",
+  "description": "Lee un SKILL.md elegido expresamente y solicita una traducción de lectura al español solo al pulsar Traducir, sin modificar el original.",
+  "author": {
+    "name": "novanoticia"
+  },
+  "license": "MIT",
+  "documentationUrl": "https://github.com/novanoticia/multilang-repo-skill/blob/main/mods/skill-reader/README.md"
+}
