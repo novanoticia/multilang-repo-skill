@@ -89,7 +89,14 @@ Versión 9.2.0 (a fecha 2026-10-13). Lo comprobado, con su nivel (detalle de 9.0
   referencia nueva. Regresión (`simulada`, rondas 4 a 6): sin fallos reproducibles, pero E-10 cita el marcador `<!-- i18n:inicio -->` en 5 de 8 ejecuciones (8 de 8 con la 9.1.3), lo que desde el 2026-10-13 ya no cuenta como fallo y E-13 falló 1 de 6 (0 de 5 con la 9.1.3); sugiere un efecto de la 9.1.4, sin demostrarlo.
 - **9.2.0:** idiomas `fr`, `zh-Hans` y `hi` (19 ficheros cada uno, `borrador-ia`; hindi `experimental`); `zh-Hant`/`zh-TW` no caen en `zh-Hans`. Regresión de la ronda 7 (`simulada`): 30 ejecuciones, 30 PASS (E-21 por equivalente, no literal), calificadas por tres evaluadores independientes (detalle en [docs/ESCENARIOS-9.2.0.md](docs/ESCENARIOS-9.2.0.md)).
 
-Límites: no ha tenido revisión humana ni uso real en proyectos; los escenarios son simulaciones con
+Uso real: a fecha 2026-12-22 consta en un proyecto, `whatsapp-ai-changelog-plugin`, con los PR
+[#1](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/1),
+[#2](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/2) y
+[#3](https://github.com/novanoticia/whatsapp-ai-changelog-plugin/pull/3) del 2026-10-11, publicados en sus
+versiones 1.6.0, 1.7.0 y 1.7.1 (`plataforma`). Esos PR dejan las traducciones
+pendientes de revisión humana.
+
+Límites: no ha tenido revisión humana y su uso real se limita a ese proyecto; los escenarios son simulaciones con
 entre una y diez ejecuciones cada uno. Las traducciones (en, fr, zh-Hans, hi) son `borrador-ia` que ninguna persona ha
 revisado. La activación y los 17 escenarios de 9.0.0 se midieron con la `description` y el texto de 9.0.0:
 9.1.x los cambia (`description` de 966 a 1023 caracteres y un bloque nuevo en `SKILL.md`) y no se han
