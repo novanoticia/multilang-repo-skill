@@ -159,7 +159,7 @@ test('la respuesta puede reordenar IDs, pero el documento conserva el orden orig
 test('se rechazan envoltorios, JSON inválido y claves raíz adicionales', () => {
   const plan = prepareTranslation('Texto traducible.')
   const good = JSON.stringify(replyOf(plan))
-  for (const response of ['no es JSON', 'null', '[]', '{}', '```json\n' + good + '\n```', 'Explicación\n' + good, JSON.stringify({ ...replyOf(plan), target: 'es' }), '{"segments":null}']) {
+  for (const response of ['no es JSON', 'null', '[]', '{}', '```json\n' + good, good + '\n```', '```js\n' + good + '\n```', 'Aquí está:\n```json\n' + good + '\n```', '```json\n' + good + '\n```\nListo.', '```json\n```json\n' + good + '\n```\n```', 'Explicación\n' + good, JSON.stringify({ ...replyOf(plan), target: 'es' }), '{"segments":null}']) {
     assert.throws(() => plan.restore(response), undefined, response)
   }
 })
@@ -277,6 +277,17 @@ test('se admiten español, inglés, francés y chino simplificado, y la petició
     assert.equal(requestOf(plan).target, value)
     assert.equal(identityOf(plan), 'Lee `echo dato` con cuidado.')
   }
+})
+
+test('se acepta el JSON dentro de un único bloque de código que ocupa toda la respuesta', () => {
+  const source = 'Lee `echo dato` con cuidado.'
+  const plan = prepareTranslation(source)
+  const good = JSON.stringify(replyOf(plan))
+  for (const response of ['```json\n' + good + '\n```', '```\n' + good + '\n```', '```json\r\n' + good + '\r\n```\n']) {
+    assert.equal(plan.restore(response), source)
+  }
+  const altered = good.replace(/__NN_LITERAL_\d+_\d+__/, '')
+  assert.throws(() => plan.restore('```json\n' + altered + '\n```'), { code: 'markers' })
 })
 
 test('solo el chino admite reordenar literales dentro de un segmento, y lo comunica', () => {

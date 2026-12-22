@@ -194,7 +194,9 @@ export function prepareTranslation(source, target = 'es') {
     if (typeof responseText !== 'string') fail('response_json')
     if (responseText.length > MAX_RESPONSE_BYTES || encoder.encode(responseText).length > MAX_RESPONSE_BYTES) fail('response_limit')
     let response
-    try { response = JSON.parse(responseText) } catch { fail('response_json') }
+    // Haiku envuelve a veces el JSON en un bloque de código: se acepta solo si ocupa toda la respuesta.
+    const fenced = /^\s*```(?:json)?[ \t]*\r?\n([^]*)\n```\s*$/.exec(responseText)
+    try { response = JSON.parse(fenced ? fenced[1] : responseText) } catch { fail('response_json') }
     if (!isRecord(response) || Object.keys(response).length !== 1 || !Array.isArray(response.segments)
       || response.segments.length !== segments.length) fail('response_structure')
     const restored = new Map()

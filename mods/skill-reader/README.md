@@ -43,7 +43,8 @@ contenido de los literales protegidos ni metadatos sobre la ruta seleccionada.
 La comprobación rechaza respuestas incompletas, segmentos desconocidos o
 repetidos y marcadores ausentes, duplicados, desordenados o movidos a otro
 segmento. Una
-respuesta inválida no produce una traducción parcial.
+respuesta inválida no produce una traducción parcial. Se admite que el JSON venga
+dentro de un único bloque de código, si no hay ningún otro texto alrededor.
 
 En chino, la gramática pide a menudo adelantar condiciones y complementos. Solo en
 ese idioma se admite otro orden de los marcadores dentro de su segmento; siguen
@@ -191,7 +192,7 @@ La [guía de pruebas](PRUEBAS.md) distingue comprobaciones locales simuladas,
 pruebas escritas para el kit oficial y comprobaciones reales pendientes.
 
 La integración de la `0.3.0` tiene 15 escenarios locales simulados superados. Las funciones
-de preparación y reconstrucción tienen 24 pruebas locales superadas. Estas
+de preparación y reconstrucción tienen 25 pruebas locales superadas. Estas
 comprobaciones no utilizan un modelo real ni prueban el motor de Claude Code.
 
 La persona usuaria ha confirmado una traducción real del ejemplo sintético de

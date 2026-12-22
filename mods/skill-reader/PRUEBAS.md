@@ -53,7 +53,7 @@ motor de Claude Code, no llaman a modelos y no necesitan credenciales. Se ejecut
 por separado porque el kit de mods no ofrece los módulos de Node.js que utiliza
 este archivo de pruebas.
 
-Resultado local de la `0.4.0`: 24 pruebas superadas con Node.js `24.21.0`. Incluyen CRLF y
+Resultado local de la `0.4.0`: 25 pruebas superadas con Node.js `24.21.0`. Incluyen CRLF y
 espacios originales, fences y comentarios HTML, identificadores y URLs, colisiones
 de marcadores, intercambio entre segmentos, respuestas malformadas y límites.
 
@@ -215,7 +215,10 @@ fuera del panel (plataforma parcial: no prueba `$.model.complete` ni la interfaz
 | Francés | 2 de 2 aceptadas, con los literales en su orden. |
 | Chino simplificado, exigiendo el orden | 1 de 3 aceptada; 2 rechazadas por el orden. |
 | Chino simplificado, exigiendo el orden con más instrucciones | 0 de 6: 3 por el orden y 3 por devolver el JSON entre marcas de código. |
-| Chino simplificado, versión final | 4 de 6 aceptadas, todas con aviso de orden; 2 rechazadas por devolver el JSON entre marcas de código. |
+| Chino simplificado, admitiendo otro orden | 4 de 6 aceptadas, todas con aviso de orden; 2 rechazadas por devolver el JSON entre marcas de código. |
+
+Después se admitió el JSON dentro de un único bloque de código. Con ese cambio, las dos
+respuestas guardadas que se habían rechazado por ello se aceptan, sin llamadas nuevas.
 
 Son muestras pequeñas: orientan, no miden una tasa. La lectura de los resultados la
 hizo un modelo; falta la revisión humana en los tres idiomas.
