@@ -1,0 +1,77 @@
+name: Pruebas
+
+# Comprobaciones propias del repositorio, sin secretos ni modelos. Son las de
+# AGENTS.md que no necesitan la CLI de Claude Code; las que sí (`claude plugin
+# validate` y `claude plugin test`) se pasan en local.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Scripts (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Un fallo en una versión no oculta el resultado de la otra.
+      fail-fast: false
+      matrix:
+        # La mínima que declaran los scripts y la más reciente probada.
+        python: ['3.8', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Probar los scripts de la skill
+        working-directory: skills/multilang-repo-skill/scripts
+        run: python3 -B -m unittest discover -s tests
+
+  paridad:
+    name: Paridad de las traducciones
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      # Se comprueban todas antes de fallar, para ver de una vez qué está desfasado.
+      - name: Comparar cada traducción con su original
+        run: |
+          S=skills/multilang-repo-skill
+          fallo=0
+          for idioma in en fr hi zh-Hans; do
+            echo "== $idioma"
+            tolera=""
+            if [ "$idioma" = fr ]; then tolera="éÉ"; fi
+            python3 -B "$S/scripts/comprobar_paridad.py" --arbol "$S" "$S/i18n/$idioma" --completo --estricto --tolera-letras "$tolera" || fallo=1
+          done
+          for documento in README AGENTS; do
+            echo "== $documento"
+            python3 -B "$S/scripts/comprobar_paridad.py" --par "$documento.md" "$documento.en.md" --estricto --nota-ia "AI-assisted; requires human review." || fallo=1
+          done
+          exit "$fallo"
+
+  mod:
+    name: Mod skill-reader (Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Probar la preparación de la traducción
+        run: node mods/skill-reader/tests/translation.node.test.mjs

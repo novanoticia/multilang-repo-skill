@@ -1,14 +1,11 @@
 # Revisión de PR con Mistral
 
-El workflow `Mistral PR Review` (`.github/workflows/mistral-review.yml`) tiene
-dos jobs:
-
-- `pruebas`: los tests de los scripts de la skill, sin la clave de Mistral.
-- `mistral-review`: **llama** al revisor compartido
-  [novanoticia/mistral-review](https://github.com/novanoticia/mistral-review),
-  que lee el diff y las reglas de `REVIEW.md`, `AGENTS.md` o `CLAUDE.md`, por
-  ese orden. Mistral solo analiza y comenta: las reparaciones corresponden a
-  Claude y al mantenedor.
+El workflow `Mistral PR Review` (`.github/workflows/mistral-review.yml`) **llama** al revisor compartido
+[novanoticia/mistral-review](https://github.com/novanoticia/mistral-review),
+que lee el diff y las reglas de `REVIEW.md`, `AGENTS.md` o `CLAUDE.md`, por
+ese orden. Mistral solo analiza y comenta: las reparaciones corresponden a
+Claude y al mantenedor. Las pruebas del repositorio van aparte, en
+`.github/workflows/pruebas.yml`.
 
 Desde el 2026-11-15 el código, las pruebas y la documentación detallada del
 revisor (citas, segunda solicitud, cortes por `length`, límites de tamaño,
