@@ -3,6 +3,21 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-28 (validador de catálogos)
+
+Cambia `scripts/validar_catalogos.py`. No cambia `SKILL.md` ni la versión (sigue la 9.2.0).
+
+### Corregido
+- Daba «0 errores» sobre catálogos que no había leído. Ahora una referencia sin ningún `.json` en su primer nivel es
+  un error de uso (código 2); una subcarpeta con catálogos dentro de un idioma da el aviso `subcarpeta-sin-validar`; y
+  los ficheros o carpetas ajenos que convivían con los idiomas se informan como `ignorado`.
+- Terminaba con un traceback si `_meta.invariables` contenía un objeto o una lista (`meta-invalida`) o si el JSON
+  anidaba demasiado (`anidamiento-excesivo`, a partir de 100 niveles).
+
+### Limitaciones
+- Las subcarpetas dentro de un idioma siguen sin validarse: solo se avisa. Con `--estricto`, ese aviso hace fallar la
+  validación.
+
 ## Sin publicar — 2026-12-22 (documentación y mod opcional)
 
 No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).

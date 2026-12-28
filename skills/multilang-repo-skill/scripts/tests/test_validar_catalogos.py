@@ -260,6 +260,76 @@ class PruebasAmpliaciones(Base):
         self.assertEqual(self.codigos(r, "error"), [])
 
 
+class PruebasNadaSinRevisarEnSilencio(Base):
+    """Lo que no se valida se dice: «0 errores» no puede salir de catálogos que nadie ha leído."""
+
+    def ignorados(self, resultado):
+        return sorted(i["fichero"] for i in resultado["incidencias"] if i["codigo"] == "ignorado")
+
+    def test_referencia_sin_catalogos_es_error_de_uso(self):
+        os.makedirs(os.path.join(self.dir, "es"))
+        self.escribir("en/comun.json", {"a": "Hello"})
+        with self.assertRaisesRegex(vc.ErrorUso, "no contiene ningún catálogo"):
+            self.validar()
+
+    def test_subcarpeta_con_catalogos_da_aviso(self):
+        self.escribir("es/comun.json", {"a": "Hola"})
+        self.escribir("en/comun.json", {"a": "Hello"})
+        self.escribir("en/admin/zona/x.json", {"b": "Hello"})
+        avisos = [i for i in self.validar()["incidencias"] if i["codigo"] == "subcarpeta-sin-validar"]
+        self.assertEqual([(i["severidad"], i["idioma"], i["fichero"]) for i in avisos],
+                         [("aviso", "en", os.path.join("en", "admin"))])
+
+    def test_subcarpeta_sin_json_no_da_aviso(self):
+        self.escribir("es/comun.json", {"a": "Hola"})
+        self.escribir("en/comun.json", {"a": "Hello"})
+        self.escribir("en/imagenes/leeme.txt", None, crudo=b"x")
+        self.assertEqual(self.codigos(self.validar()), [])
+
+    def test_subcarpeta_de_idioma_no_pedido_no_da_aviso(self):
+        self.escribir("es/comun.json", {"a": "Hola"})
+        self.escribir("en/comun.json", {"a": "Hello"})
+        self.escribir("fr/admin/x.json", {"b": "Bonjour"})
+        self.assertNotIn("subcarpeta-sin-validar", self.codigos(self.validar(idiomas=["es", "en"])))
+
+    def test_fichero_suelto_junto_a_carpetas_de_idioma_se_informa(self):
+        self.escribir("es/comun.json", {"a": "Hola"})
+        self.escribir("en/comun.json", {"a": "Hello"})
+        self.escribir("glosario.json", {"x": "y"})
+        self.assertEqual(self.ignorados(self.validar()), ["glosario.json"])
+
+    def test_carpeta_ajena_junto_a_ficheros_de_idioma_se_informa(self):
+        self.escribir("es.json", {"a": "Hola"})
+        self.escribir("en.json", {"a": "Hello"})
+        self.escribir("plantillas/x.json", {"x": "y"})
+        self.assertEqual(self.ignorados(self.validar()), ["plantillas/"])
+
+
+class PruebasEntradasHostiles(Base):
+    def test_invariables_con_elementos_que_no_son_texto(self):
+        for valor in ({"x": 1}, ["a"], 3, None):
+            with self.subTest(valor=valor):
+                self.escribir("es.json", {"a": "Hola", "b": "OK"})
+                self.escribir("en.json", {"_meta": {"invariables": ["b", valor]}, "a": "Hello", "b": "OK"})
+                # «b» sigue siendo invariable: solo se descarta el elemento inválido.
+                self.assertEqual(self.codigos(self.validar()), ["meta-invalida"])
+
+    def test_anidamiento_excesivo_es_un_error_del_catalogo(self):
+        self.escribir("es.json", {"a": "Hola"})
+        for abre, cierra in (('{"a":', "}"), ("[", "]")):
+            for niveles in (vc.PROFUNDIDAD_MAXIMA + 1, 100000):
+                with self.subTest(abre=abre, niveles=niveles):
+                    texto = '{"a":' + abre * (niveles - 1) + "1" + cierra * (niveles - 1) + "}\n"
+                    self.escribir("en.json", None, crudo=texto.encode("utf-8"))
+                    self.assertEqual(self.codigos(self.validar(), "error"), ["anidamiento-excesivo"])
+
+    def test_anidamiento_en_el_limite_se_valida(self):
+        texto = '{"a":' * vc.PROFUNDIDAD_MAXIMA + "1" + "}" * vc.PROFUNDIDAD_MAXIMA + "\n"
+        self.escribir("es.json", None, crudo=texto.encode("utf-8"))
+        self.escribir("en.json", None, crudo=texto.encode("utf-8"))
+        self.assertEqual(self.codigos(self.validar()), [])
+
+
 class PruebasLineaDeOrdenes(Base):
     def ejecutar(self, *args):
         script = os.path.join(SCRIPTS, "validar_catalogos.py")
