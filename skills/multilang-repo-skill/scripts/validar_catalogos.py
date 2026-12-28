@@ -13,6 +13,8 @@ Descubrimiento (añadir un idioma = soltar un fichero):
   - modo plano: DIR/<idioma>.json            (es.json, en.json, pt-BR.json…)
   - modo carpetas: DIR/<idioma>/<espacio>.json  (es/common.json, en/common.json…)
   Los ficheros cuyo nombre no parece una etiqueta de idioma (p. ej. glosario.json) se ignoran y se informa.
+  Dentro de cada idioma solo se leen los JSON del primer nivel: una subcarpeta con catálogos da un aviso.
+  Si la referencia no contiene ningún catálogo, es un error de uso.
 
 Comprueba, por idioma y clave: claves ausentes o sobrantes; JSON inválido y claves duplicadas; tipos y
 longitud de listas; valores vacíos y marcas TODO/FIXME; marcadores de interpolación (mismo conjunto, solo
@@ -62,6 +64,8 @@ PLURAL = re.compile(r"^(.*)_(zero|one|two|few|many|other)$")
 # una diferencia absoluta. Es una heurística para priorizar la revisión, no un criterio de error.
 PROPORCION_LONGITUD = 3.0
 DIFERENCIA_MINIMA = 40
+# Ningún catálogo real se acerca; por debajo del límite de recursión de Python, que varía según la versión.
+PROFUNDIDAD_MAXIMA = 100
 URL = re.compile(r"(?:https?://|www\.)[^\s<>\"'`)\]]+|[\w.+-]+@[\w-]+\.[\w.-]+")
 ETIQUETA_HTML = re.compile(r"</?([A-Za-z][A-Za-z0-9-]*)\b[^<>]*>")
 CODIGO = re.compile(r"(`+)(.+?)(?<!`)\1(?!`)", re.S)
@@ -110,8 +114,10 @@ def descubrir(directorio, ignorar):
         if carpetas_idioma and ficheros_idioma:
             raise ErrorUso("%s mezcla ficheros y carpetas de idioma; valida cada estructura por separado" % directorio)
         if carpetas_idioma:
+            ignorados += ficheros
             ficheros = []
         else:
+            ignorados += [c + "/" for c in carpetas]
             carpetas = []
     if ficheros:
         modo = "plano"
@@ -131,6 +137,29 @@ def descubrir(directorio, ignorar):
             espacios = sorted(f for f in os.listdir(ruta) if f.endswith(".json") and not f.startswith("."))
             idiomas[carpeta] = {f: os.path.join(ruta, f) for f in espacios}
     return modo, idiomas, ignorados
+
+
+def subcarpetas_con_json(ruta):
+    """Subcarpetas de un idioma que contienen algún .json a cualquier nivel: no se validan."""
+    encontradas = []
+    for nombre in sorted(os.listdir(ruta)):
+        completa = os.path.join(ruta, nombre)
+        if nombre.startswith(".") or not os.path.isdir(completa):
+            continue
+        if any(f.endswith(".json") for _, _, ficheros in os.walk(completa) for f in ficheros):
+            encontradas.append(nombre)
+    return encontradas
+
+
+def demasiado_profundo(objeto):
+    """True si el JSON anida más de PROFUNDIDAD_MAXIMA niveles. Iterativo: no agota la recursión."""
+    nivel = [objeto]
+    for _ in range(PROFUNDIDAD_MAXIMA + 1):
+        contenedores = [v for v in nivel if isinstance(v, (dict, list))]
+        if not contenedores:
+            return False
+        nivel = [hijo for c in contenedores for hijo in (c.values() if isinstance(c, dict) else c)]
+    return True
 
 
 def cargar(ruta, informe, idioma, nombre, permitir_bom):
@@ -163,8 +192,15 @@ def cargar(ruta, informe, idioma, nombre, permitir_bom):
 
     try:
         objeto = json.loads(texto, object_pairs_hook=sin_duplicados)
+        excesivo = demasiado_profundo(objeto)
     except ValueError as exc:
         informe.add("error", idioma, nombre, "", "json-invalido", str(exc))
+        return None
+    except RecursionError:
+        excesivo = True
+    if excesivo:
+        informe.add("error", idioma, nombre, "", "anidamiento-excesivo",
+                    "el JSON anida más de %d niveles; no se valida" % PROFUNDIDAD_MAXIMA)
         return None
     for clave in duplicadas:
         informe.add("error", idioma, nombre, clave, "clave-duplicada",
@@ -382,6 +418,14 @@ def validar(directorio, referencia, modo_marcadores="llave", clave_meta="_meta",
         raise ErrorUso("no se encuentra el catálogo de referencia '%s' en %s (encontrados: %s)"
                        % (referencia, directorio, ", ".join(sorted(catalogos)) or "ninguno"))
     espacios_ref = catalogos[referencia]
+    if not espacios_ref:
+        raise ErrorUso("la carpeta de referencia '%s' no contiene ningún catálogo .json en su primer nivel"
+                       % os.path.join(directorio, referencia))
+    if modo == "carpetas":
+        for idioma in sorted(catalogos):
+            for subcarpeta in subcarpetas_con_json(os.path.join(directorio, idioma)):
+                informe.add("aviso", idioma, os.path.join(idioma, subcarpeta), "", "subcarpeta-sin-validar",
+                            "contiene ficheros .json que no se validan: solo se lee el primer nivel de cada idioma")
     for idioma in sorted(catalogos):
         for espacio in sorted(set(catalogos[idioma]) - set(espacios_ref)):
             informe.add("aviso", idioma, espacio, "", "fichero-sobrante", "no existe en la referencia")
@@ -460,6 +504,10 @@ def revisar_meta(datos, clave_meta, informe, idioma, nombre, plano_ref, es_refer
     if not isinstance(invariables, list):
         informe.add("error", idioma, nombre, clave_meta, "meta-invalida", "'invariables' debe ser una lista")
         return set()
+    if not all(isinstance(clave, str) for clave in invariables):
+        informe.add("error", idioma, nombre, clave_meta, "meta-invalida",
+                    "'invariables' solo admite claves de texto; se ignoran los demás elementos")
+        invariables = [clave for clave in invariables if isinstance(clave, str)]
     for clave in invariables:
         if clave not in plano_ref:
             informe.add("aviso", idioma, nombre, clave, "invariable-inexistente",
