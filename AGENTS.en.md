@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=ea6bbefd102b estado=borrador-ia -->
+<!-- i18n fuente-sha256=4e2760c4d5ba estado=borrador-ia -->
 
 # AGENTS.md
 
@@ -17,7 +17,7 @@ agent reads and follows. Its only executable code is four helper scripts and the
 skills/multilang-repo-skill/SKILL.md  core: loaded whole on every invocation
 skills/multilang-repo-skill/references/  modules that the agent reads only if they are activated
 skills/multilang-repo-skill/assets/      templates that the agent copies next to its log
-skills/multilang-repo-skill/i18n/        mirror translation into English (en/), GLOSARIO.md and ESTADO.md
+skills/multilang-repo-skill/i18n/        mirror translations (en/, fr/, hi/, zh-Hans/), glossaries and ESTADO.md
 skills/multilang-repo-skill/scripts/     verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py,
                                       comprobar_paridad.py
 skills/multilang-repo-skill/scripts/tests/  unittest tests of the four scripts
@@ -113,7 +113,7 @@ python3 -B $S/scripts/comprobar_paridad.py --par AGENTS.md AGENTS.en.md --estric
 
 1. Raise `version` in `.claude-plugin/plugin.json` and `metadata.version` in the frontmatter of `SKILL.md`
    together. If you do not change `version`, whoever already has the plugin does not receive the update.
-   When `SKILL.md` changes, its fingerprint changes: update the header of `i18n/en/SKILL.md` and add the
+   When `SKILL.md` changes, its fingerprint changes: update the header of the four `i18n/<idioma>/SKILL.md` files and add the
    entry to `CHANGELOG.md`.
 2. Run the tests, `claude plugin validate --strict .` and the parity of the translations.
 3. Create the Release with the tag `vX.Y.Z` and attach `multilang-repo-skill.zip`, which contains the

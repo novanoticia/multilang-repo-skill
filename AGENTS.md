@@ -15,7 +15,7 @@ otro agente lee y sigue. Su único código ejecutable son cuatro scripts de apoy
 skills/multilang-repo-skill/SKILL.md  núcleo: se carga entero en cada invocación
 skills/multilang-repo-skill/references/  módulos que el agente lee solo si se activan
 skills/multilang-repo-skill/assets/      plantillas que el agente copia junto a su registro
-skills/multilang-repo-skill/i18n/        traducción espejo al inglés (en/), GLOSARIO.md y ESTADO.md
+skills/multilang-repo-skill/i18n/        traducciones espejo (en/, fr/, hi/, zh-Hans/), glosarios y ESTADO.md
 skills/multilang-repo-skill/scripts/     verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py,
                                       comprobar_paridad.py
 skills/multilang-repo-skill/scripts/tests/  pruebas unittest de los cuatro scripts
@@ -113,7 +113,7 @@ python3 -B $S/scripts/comprobar_paridad.py --par AGENTS.md AGENTS.en.md --estric
 
 1. Sube a la vez `version` en `.claude-plugin/plugin.json` y `metadata.version` en el frontmatter de
    `SKILL.md`. Si no cambias `version`, quien ya tiene el plugin no recibe la actualización. Al cambiar
-   `SKILL.md` cambia su huella: actualiza la cabecera de `i18n/en/SKILL.md` y añade la entrada al
+   `SKILL.md` cambia su huella: actualiza la cabecera de los cuatro `i18n/<idioma>/SKILL.md` y añade la entrada al
    `CHANGELOG.md`.
 2. Pasa las pruebas, `claude plugin validate --strict .` y la paridad de las traducciones.
 3. Crea la Release con la etiqueta `vX.Y.Z` y adjunta `multilang-repo-skill.zip`, que contiene la
