@@ -3,35 +3,30 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
-## Sin publicar — 2026-12-28 (pruebas en el CI)
-
-No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).
+## 9.2.1 — 2026-12-28
 
 ### Añadido
 - `.github/workflows/pruebas.yml`: en cada PR y al llegar a `main`, prueba los scripts con Python 3.8 y 3.14, la paridad
   de los cuatro idiomas, `README.en.md` y `AGENTS.en.md`, y las pruebas de Node del mod.
 
 ### Cambiado
+- **Línea 5 de `SKILL.md`**, `metadata.version`, de 9.2.0 a 9.2.1 (y `version` de `plugin.json`). El resto de `SKILL.md`
+  no cambia; los cuatro espejos solo actualizan la huella.
 - El job `pruebas` sale de `mistral-review.yml`: las pruebas ya no dependen del workflow de revisión.
 - `AGENTS.md` da el comando de paridad de los cuatro idiomas, no solo el del inglés.
 
-### Limitaciones
-- El CI no ejecuta `claude plugin validate` ni `claude plugin test`, que necesitan la CLI de Claude Code: siguen en `local`.
-
-## Sin publicar — 2026-12-28 (validador de catálogos)
-
-Cambia `scripts/validar_catalogos.py`. No cambia `SKILL.md` ni la versión (sigue la 9.2.0).
-
 ### Corregido
-- Daba «0 errores» sobre catálogos que no había leído. Ahora una referencia sin ningún `.json` en su primer nivel es
-  un error de uso (código 2); una subcarpeta con catálogos dentro de un idioma da el aviso `subcarpeta-sin-validar`; y
-  los ficheros o carpetas ajenos que convivían con los idiomas se informan como `ignorado`.
-- Terminaba con un traceback si `_meta.invariables` contenía un objeto o una lista (`meta-invalida`) o si el JSON
-  anidaba demasiado (`anidamiento-excesivo`, a partir de 100 niveles).
+- `scripts/validar_catalogos.py` daba «0 errores» sobre catálogos que no había leído. Ahora una referencia sin ningún
+  `.json` en su primer nivel es un error de uso (código 2); una subcarpeta con catálogos dentro de un idioma da el aviso
+  `subcarpeta-sin-validar`; y los ficheros o carpetas ajenos que convivían con los idiomas se informan como `ignorado`.
+- El mismo script terminaba con un traceback si `_meta.invariables` contenía un objeto o una lista (`meta-invalida`) o si
+  el JSON anidaba demasiado (`anidamiento-excesivo`, a partir de 100 niveles).
 
 ### Limitaciones
 - Las subcarpetas dentro de un idioma siguen sin validarse: solo se avisa. Con `--estricto`, ese aviso hace fallar la
   validación.
+- Los escenarios de comportamiento no se han repetido: el texto de la skill no cambia.
+- El CI no ejecuta `claude plugin validate` ni `claude plugin test`, que necesitan la CLI de Claude Code: siguen en `local`.
 
 ## Sin publicar — 2026-12-22 (documentación y mod opcional)
 

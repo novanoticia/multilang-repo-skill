@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=67214389e0eb estado=borrador-ia -->
+<!-- i18n fuente-sha256=2ed44457d19c estado=borrador-ia -->
 
 # MultiLang Repo Skill
 
@@ -74,7 +74,7 @@ cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tes
 
 ## Status
 
-Version 9.2.0 (as of 2026-10-13). What has been checked, with its level (details of 9.0.0 and the 9.1.x
+Version 9.2.1 (as of 2026-12-28). What has been checked, with its level (details of 9.0.0 and the 9.1.x
 addendum in [docs/VALIDACION.md](docs/VALIDACION.md)):
 
 - **9.0.0:** skill validator, structural checks and identifier checks without errors (`local`); 78
@@ -96,6 +96,8 @@ addendum in [docs/VALIDACION.md](docs/VALIDACION.md)):
 - **9.1.4:** the “Response language” block is shortened (from 1,862 to 1,700 bytes) and its detail moves to a
   new reference. Regression (`simulada`, rounds 4 to 6): no reproducible failures, but E-10 cites the `<!-- i18n:inicio -->` marker in 5 of 8 runs (8 of 8 on 9.1.3), which since 2026-10-13 no longer counts as a failure and E-13 failed 1 of 6 (0 of 5 on 9.1.3); it suggests an effect of 9.1.4, without proving it.
 - **9.2.0:** languages `fr`, `zh-Hans` and `hi` (19 files each, `borrador-ia`; Hindi `experimental`); `zh-Hant`/`zh-TW` do not fall back to `zh-Hans`. Round-7 regression (`simulada`): 30 runs, 30 PASS (E-21 by equivalent, not literal), graded by three independent evaluators (details in [docs/ESCENARIOS-9.2.0.md](docs/ESCENARIOS-9.2.0.md)).
+- **9.2.1:** `validar_catalogos.py` no longer passes catalogs it has not read. 158 tests with Python 3.9 to 3.14
+  (`local`) and with 3.8, 3.11 and 3.14 (`ci`). The text of the skill does not change and the scenarios have not been repeated.
 
 Real use (`plataforma`): as of 2026-12-22 two projects are on record, both with the skill installed as a plugin in
 Claude Code and invoked on the repository:

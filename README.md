@@ -74,7 +74,7 @@ cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tes
 
 ## Estado
 
-Versión 9.2.0 (a fecha 2026-10-13). Lo comprobado, con su nivel (detalle de 9.0.0 y adenda de 9.1.x en
+Versión 9.2.1 (a fecha 2026-12-28). Lo comprobado, con su nivel (detalle de 9.0.0 y adenda de 9.1.x en
 [docs/VALIDACION.md](docs/VALIDACION.md)):
 
 - **9.0.0:** validador de skills, comprobaciones estructurales y de identificadores sin errores
@@ -96,6 +96,8 @@ Versión 9.2.0 (a fecha 2026-10-13). Lo comprobado, con su nivel (detalle de 9.0
 - **9.1.4:** el bloque «Idioma de la respuesta» se acorta (de 1 862 a 1 700 bytes) y su detalle pasa a una
   referencia nueva. Regresión (`simulada`, rondas 4 a 6): sin fallos reproducibles, pero E-10 cita el marcador `<!-- i18n:inicio -->` en 5 de 8 ejecuciones (8 de 8 con la 9.1.3), lo que desde el 2026-10-13 ya no cuenta como fallo y E-13 falló 1 de 6 (0 de 5 con la 9.1.3); sugiere un efecto de la 9.1.4, sin demostrarlo.
 - **9.2.0:** idiomas `fr`, `zh-Hans` y `hi` (19 ficheros cada uno, `borrador-ia`; hindi `experimental`); `zh-Hant`/`zh-TW` no caen en `zh-Hans`. Regresión de la ronda 7 (`simulada`): 30 ejecuciones, 30 PASS (E-21 por equivalente, no literal), calificadas por tres evaluadores independientes (detalle en [docs/ESCENARIOS-9.2.0.md](docs/ESCENARIOS-9.2.0.md)).
+- **9.2.1:** `validar_catalogos.py` deja de dar por buenos catálogos que no ha leído. 158 pruebas con Python 3.9 a 3.14
+  (`local`) y con 3.8, 3.11 y 3.14 (`ci`). El texto de la skill no cambia y no se han repetido los escenarios.
 
 Uso real (`plataforma`): a fecha 2026-12-22 constan dos proyectos, ambos con la skill instalada como plugin en
 Claude Code e invocada sobre el repositorio:
