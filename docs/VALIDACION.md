@@ -196,3 +196,18 @@ Nivel `simulada` salvo lo indicado. Detalle y criterios en [ESCENARIOS-9.2.0.md]
 - Paridad estructural de los espejos `en`, `fr`, `zh-Hans` y `hi` con los originales: 0 errores y 0 avisos (`local`; para `fr`, con `--tolera-letras éÉ`). 148 pruebas de los scripts, OK (`local`).
 - Ronda 7: 30 ejecuciones (E-01 a E-14 reejecutados y E-15 a E-24 nuevos), calificadas por tres evaluadores independientes con búsquedas literales: 30 PASS, 0 FAIL, 0 INDETERMINADO. E-21 pasa por equivalente, no literal (el paquete sin `i18n/` no contiene la frase fija francesa).
 - Límites: ninguna persona nativa ha revisado fr, zh-Hans ni hi (hi, `experimental`); el aislamiento de los ejecutores es declarado; muestras de una a dos ejecuciones por escenario; activación real en la plataforma sin medir.
+
+## Adenda sin publicar (2026-12-28): validador de catálogos
+
+Cambia `validar_catalogos.py` tras la 9.2.0 (detalle en el [CHANGELOG](../CHANGELOG.md)). Los resultados anteriores
+de este documento no se modifican: valen para sus versiones.
+
+| Comprobación | Resultado | Nivel |
+|---|---|---|
+| Pruebas de los scripts | 158 superadas (149 anteriores más 9 nuevas) con Python 3.9.6, 3.10.22, 3.11.17, 3.12.15, 3.13.16 y 3.14.8 | `local` |
+| Pruebas de los scripts en GitHub Actions | Superadas con Python 3.11 (commit `e2419c0`, ejecución 52296201291) y con 3.8 y 3.14 (commit `66fa677`, ejecución 52297131520, con los mismos scripts) | `ci` |
+| Sabotaje del código nuevo | 12 roturas, con control sin romper superado: 12 detectadas con Python 3.9, 3.11 y 3.12; 11 con 3.14, donde `json` no agota la recursión y la restante no cambia el resultado de la prueba. Arnés fuera del repositorio | `local` |
+| `--estricto` con una subcarpeta de catálogos | Código 1 con la subcarpeta y 0 sin ella; sin `--estricto`, código 0 con el aviso | `local` |
+
+- Límites: las roturas las diseñó quien escribió el cambio; las subcarpetas se señalan, pero no se validan; el uso del
+  validador corregido en un proyecto real queda `pendiente`.
