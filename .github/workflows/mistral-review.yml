@@ -10,21 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pruebas:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Probar los scripts de la skill
-        working-directory: skills/multilang-repo-skill/scripts
-        run: python3 -B -m unittest discover -s tests
-
   # El revisor vive en novanoticia/mistral-review; aquí solo se llama.
   # Las traducciones también se revisan: no hay archivos excluidos.
   mistral-review:

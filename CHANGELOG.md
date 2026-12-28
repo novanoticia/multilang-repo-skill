@@ -3,6 +3,21 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-28 (pruebas en el CI)
+
+No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.0).
+
+### Añadido
+- `.github/workflows/pruebas.yml`: en cada PR y al llegar a `main`, prueba los scripts con Python 3.8 y 3.14, la paridad
+  de los cuatro idiomas, `README.en.md` y `AGENTS.en.md`, y las pruebas de Node del mod.
+
+### Cambiado
+- El job `pruebas` sale de `mistral-review.yml`: las pruebas ya no dependen del workflow de revisión.
+- `AGENTS.md` da el comando de paridad de los cuatro idiomas, no solo el del inglés.
+
+### Limitaciones
+- El CI no ejecuta `claude plugin validate` ni `claude plugin test`, que necesitan la CLI de Claude Code: siguen en `local`.
+
 ## Sin publicar — 2026-12-28 (validador de catálogos)
 
 Cambia `scripts/validar_catalogos.py`. No cambia `SKILL.md` ni la versión (sigue la 9.2.0).
