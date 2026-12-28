@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=2ed44457d19c estado=borrador-ia -->
+<!-- i18n fuente-sha256=573bbdc94676 estado=borrador-ia -->
 
 # MultiLang Repo Skill
 
@@ -60,7 +60,7 @@ also available in [Spanish](README.md). <!-- i18n:exento -->
 ```
 skills/multilang-repo-skill/
 ├── SKILL.md       core: activation, precedence, permissions, security, evidence, modes, scale, modules, workflow and closing
-├── references/    12 modules that are read only if they are activated
+├── references/    13 modules that are read only if they are activated
 ├── assets/        5 templates (data and scope, session log, inventory, scenarios, evidence)
 ├── i18n/          translations (mirror of the above: en, fr, zh-Hans, hi), glossaries and translation status
 └── scripts/       verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py, comprobar_paridad.py and their tests

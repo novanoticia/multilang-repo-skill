@@ -3,6 +3,15 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-28 (solo documentación)
+
+No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.1).
+
+### Corregido
+- `README.md` decía que `references/` tiene 12 módulos; son 13 desde la 9.1.4.
+- `AGENTS.md` citaba solo el espejo inglés en la descripción de carpetas y en los pasos para publicar una versión; son
+  cuatro (`en`, `fr`, `hi`, `zh-Hans`).
+
 ## 9.2.1 — 2026-12-28
 
 ### Añadido

@@ -59,7 +59,7 @@ Este README también está en [inglés](README.en.md). <!-- i18n:exento -->
 ```
 skills/multilang-repo-skill/
 ├── SKILL.md       núcleo: activación, precedencia, permisos, seguridad, evidencia, modos, escala, módulos, flujo y cierre
-├── references/    12 módulos que se leen solo si se activan
+├── references/    13 módulos que se leen solo si se activan
 ├── assets/        5 plantillas (datos y alcance, registro de sesión, inventario, escenarios, evidencias)
 ├── i18n/          traducciones (espejo de lo anterior: en, fr, zh-Hans, hi), glosarios y estado de las traducciones
 └── scripts/       verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py, comprobar_paridad.py y sus pruebas
