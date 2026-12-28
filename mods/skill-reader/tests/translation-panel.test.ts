@@ -383,3 +383,49 @@ test('un archivo sin prosa traducible se conserva sin llamar al modelo', async (
   expect(await ui.find({ type: 'Text', text: content })).toBeDefined()
   await ui.unmount()
 })
+
+test('se avisa de que el resto queda sin traducir y el aviso no pasa a otro archivo', async ($, on) => {
+  const partial = 'Please follow these instructions.\n\n- ```sh\n  echo dato\n  ```\n\nTexto posterior.\n'
+  let content = partial
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('fs.stat', () => ({ value: FILE }))
+  on('fs.read', () => ({ value: content }))
+  on('model.complete', ($, e) => ({ value: answerFor(e.prompt) }))
+
+  await $.command.run({ command: 'skill-reader', args: '' })
+  const ui = await $.ui.mount(PANE)
+  await ui.input({ key: 'skill-path', text: 'elegida/SKILL.md', kind: 'change' })
+  await ui.press({ key: 'load-original' })
+  expect(await ui.find({ type: 'Text', text: /sin traducir/ })).toBeUndefined()
+  await ui.press({ key: 'translate' })
+  expect(await ui.find({ type: 'Text', text: 'Completado en parte' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /desde la línea 3 del original/ })).toBeDefined()
+  await ui.press({ key: 'view-original' })
+  expect(await ui.find({ type: 'Text', text: /desde la línea 3 del original/ })).toBeUndefined()
+
+  content = CONTENT
+  await ui.press({ key: 'load-original' })
+  await ui.press({ key: 'translate' })
+  expect(await ui.find({ type: 'Text', text: 'Completado' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /sin traducir/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('si todo queda sin traducir, no se afirma que no haya prosa', async ($, on) => {
+  let models = 0
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('fs.stat', () => ({ value: FILE }))
+  on('fs.read', () => ({ value: '- ```sh\n  echo dato\n  ```\n\nTexto posterior.\n' }))
+  on('model.complete', () => { models += 1; return { deny: 'No hay segmentos que enviar.' } })
+
+  await $.command.run({ command: 'skill-reader', args: '' })
+  const ui = await $.ui.mount(PANE)
+  await ui.input({ key: 'skill-path', text: 'elegida/SKILL.md', kind: 'change' })
+  await ui.press({ key: 'load-original' })
+  await ui.press({ key: 'translate' })
+  expect(models).toBe(0)
+  expect(await ui.find({ type: 'Text', text: 'Sin traducir' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /desde la línea 1 del original/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /No hay prosa traducible/ })).toBeUndefined()
+  await ui.unmount()
+})

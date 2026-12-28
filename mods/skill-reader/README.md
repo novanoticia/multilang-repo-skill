@@ -2,7 +2,7 @@
 
 ![Icono de NovaNoticia · Lector de skills](.claude-plugin/icon.png)
 
-Componente opcional y separado de `multilang-repo-skill`. La versión `0.4.0`
+Componente opcional y separado de `multilang-repo-skill`. La versión `0.4.1`
 implementa la lectura de un `SKILL.md` elegido expresamente y una traducción
 de lectura al español, inglés, francés o chino simplificado, solicitada solo al pulsar «Traducir». La integración
 con el modelo cuenta con una comprobación humana de un ejemplo sintético en
@@ -20,7 +20,8 @@ selector y solicitar su traducción. El español es el valor por defecto y se re
 al volver a abrir el panel. No se detecta el idioma del original: pedir el mismo
 idioma consume uso sin provecho. Antes del botón se explica qué se enviará
 y que puede consumir uso o generar coste. Los estados son «Preparado»,
-«Traduciendo…», «Completado» y «Error», además del estado de lectura del archivo.
+«Traduciendo…», «Completado», «Completado en parte», «Sin traducir» y «Error», además del
+estado de lectura del archivo.
 
 Original y traducción se consultan mediante dos vistas dentro del mismo panel.
 Se dibuja una sola vista cada vez para respetar el límite de texto de la interfaz.
@@ -54,7 +55,10 @@ hay que compararlos con el original.
 
 Esta protección es conservadora: un bloque ambiguo puede quedar sin traducir.
 Si un bloque de código comienza dentro de una lista o cita, esta primera
-preparación conserva desde esa apertura hasta el final del documento. También
+preparación conserva desde esa apertura hasta el final del documento. En ese caso el
+panel indica «Completado en parte», o «Sin traducir» si no había prosa antes, y avisa de
+la línea del original desde la que no se traduce nada. El aviso sale aunque después de
+ese bloque no quede prosa. También
 puede conservar palabras completas que parezcan nombres técnicos.
 Los nombres de herramientas y comandos escritos como prosa sin marcado no se
 pueden reconocer universalmente. Su conservación y la fidelidad de la prosa
@@ -93,8 +97,8 @@ Dentro de la sesión:
    carga, aparece «Error» con una explicación breve.
 5. Comprueba el idioma y lee el aviso de privacidad y consumo. Solo si estás
    autorizado a enviar ese contenido, pulsa «Traducir».
-6. Si el resultado supera las comprobaciones, aparece «Completado» y se muestra
-   la traducción. Usa «Original» y «Traducción» para comparar las vistas.
+6. Si el resultado supera las comprobaciones, aparece «Completado» (o «Completado en
+   parte», con un aviso) y se muestra la traducción. Usa «Original» y «Traducción» para comparar las vistas.
 7. Cierra con «Cerrar» o con Esc cuando el panel tenga el foco.
 
 Las rutas relativas parten del directorio de la sesión. Se admiten espacios
@@ -192,7 +196,7 @@ La [guía de pruebas](PRUEBAS.md) distingue comprobaciones locales simuladas,
 pruebas escritas para el kit oficial y comprobaciones reales pendientes.
 
 La integración de la `0.3.0` tiene 15 escenarios locales simulados superados. Las funciones
-de preparación y reconstrucción tienen 25 pruebas locales superadas. Estas
+de preparación y reconstrucción tienen 26 pruebas locales superadas. Estas
 comprobaciones no utilizan un modelo real ni prueban el motor de Claude Code.
 
 La persona usuaria ha confirmado una traducción real del ejemplo sintético de
@@ -221,6 +225,10 @@ Ese mismo día, la `0.4.0` superó la validación estricta y las 16 pruebas del 
 hicieron además traducciones reales de ejemplos sintéticos con Haiku, fuera del
 panel; [PRUEBAS.md](PRUEBAS.md) detalla los resultados y los rechazos. Ninguna
 persona ha revisado todavía las traducciones al inglés, al francés ni al chino.
+
+El 2026-12-28, la `0.4.1` superó la validación estricta y las 18 pruebas del kit con
+Claude Code `2.1.355` (plataforma). El aviso de traducción parcial no se ha visto en una
+sesión real.
 
 La versión mínima compatible sigue pendiente de determinar. Desktop y VS Code
 no se han probado.

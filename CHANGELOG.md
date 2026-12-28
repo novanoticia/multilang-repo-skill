@@ -3,6 +3,18 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-28 (mod opcional 0.4.1)
+
+No cambia `SKILL.md`, los scripts ni la versión de la skill (sigue la 9.2.1).
+
+### Corregido
+- `mods/skill-reader/` 0.4.1: si un bloque de código empieza dentro de una lista o cita, el mod deja sin traducir el resto
+  del documento, y el panel decía «Completado». Ahora dice «Completado en parte», o «Sin traducir» si no había prosa
+  antes, y avisa de la línea desde la que no se traduce nada.
+
+### Limitaciones
+- El resto del documento sigue sin traducirse: solo se avisa. El aviso sale aunque después de ese bloque no quede prosa.
+
 ## Sin publicar — 2026-12-28 (solo documentación)
 
 No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.1).

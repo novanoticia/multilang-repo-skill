@@ -141,6 +141,8 @@ export function prepareTranslation(source, target = 'es') {
   let pending = []
   const flush = () => { if (pending.length) prose(pending.join('')); pending = [] }
   let index = 0
+  // Línea del original (desde 1) a partir de la cual no se traduce nada; 0 si no ocurre.
+  let untranslatedFrom = 0
   if (lines.length && /^\ufeff?---[ \t]*$/.test(bodyOf(lines[0]))) {
     let end = 1
     while (end < lines.length && !/^(?:---|\.\.\.)[ \t]*$/.test(bodyOf(lines[end]))) end += 1
@@ -152,6 +154,7 @@ export function prepareTranslation(source, target = 'es') {
     const body = bodyOf(lines[index])
     if (containerFence(body)) {
       flush()
+      untranslatedFrom = index + 1
       fixed(lines.slice(index).join(''))
       index = lines.length
     } else if (body.includes('<!--')) {
@@ -231,5 +234,5 @@ export function prepareTranslation(source, target = 'es') {
     onReorder(reordered)
     return output
   }
-  return Object.freeze({ payload, segmentCount: segments.length, restore })
+  return Object.freeze({ payload, segmentCount: segments.length, untranslatedFrom, restore })
 }
