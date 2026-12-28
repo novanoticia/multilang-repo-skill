@@ -52,12 +52,12 @@ Paridad de las traducciones: sin errores ni avisos, con la nota de IA en los dos
 
 ```bash
 S=skills/multilang-repo-skill
-python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/en --completo
-python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/fr --completo --tolera-letras éÉ
-python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/hi --completo
-python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/zh-Hans --completo
-python3 -B $S/scripts/comprobar_paridad.py --par README.md README.en.md --nota-ia "AI-assisted; requires human review."
-python3 -B $S/scripts/comprobar_paridad.py --par AGENTS.md AGENTS.en.md --nota-ia "AI-assisted; requires human review."
+python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/en --completo --estricto
+python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/fr --completo --estricto --tolera-letras éÉ
+python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/hi --completo --estricto
+python3 -B $S/scripts/comprobar_paridad.py --arbol $S $S/i18n/zh-Hans --completo --estricto
+python3 -B $S/scripts/comprobar_paridad.py --par README.md README.en.md --estricto --nota-ia "AI-assisted; requires human review."
+python3 -B $S/scripts/comprobar_paridad.py --par AGENTS.md AGENTS.en.md --estricto --nota-ia "AI-assisted; requires human review."
 ```
 
 `-B` evita que se cree `__pycache__` dentro de la skill: no debe acabar en el paquete.
