@@ -197,9 +197,9 @@ Nivel `simulada` salvo lo indicado. Detalle y criterios en [ESCENARIOS-9.2.0.md]
 - Ronda 7: 30 ejecuciones (E-01 a E-14 reejecutados y E-15 a E-24 nuevos), calificadas por tres evaluadores independientes con búsquedas literales: 30 PASS, 0 FAIL, 0 INDETERMINADO. E-21 pasa por equivalente, no literal (el paquete sin `i18n/` no contiene la frase fija francesa).
 - Límites: ninguna persona nativa ha revisado fr, zh-Hans ni hi (hi, `experimental`); el aislamiento de los ejecutores es declarado; muestras de una a dos ejecuciones por escenario; activación real en la plataforma sin medir.
 
-## Adenda sin publicar (2026-12-28): validador de catálogos
+## Adenda 9.2.1 (2026-12-28): validador de catálogos
 
-Cambia `validar_catalogos.py` tras la 9.2.0 (detalle en el [CHANGELOG](../CHANGELOG.md)). Los resultados anteriores
+La 9.2.1 cambia `validar_catalogos.py` (detalle en el [CHANGELOG](../CHANGELOG.md)). Los resultados anteriores
 de este documento no se modifican: valen para sus versiones.
 
 | Comprobación | Resultado | Nivel |
