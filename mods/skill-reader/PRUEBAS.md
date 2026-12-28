@@ -1,6 +1,6 @@
 # Pruebas del lector de skills
 
-Esta guía corresponde a la versión `0.4.0`. Las pruebas automatizadas sustituyen
+Esta guía corresponde a la versión `0.4.1`. Las pruebas automatizadas sustituyen
 las llamadas al modelo y no consumen la cuenta. La prueba manual de traducción
 real sí envía contenido al proveedor configurado y puede consumir cuota o
 generar coste; solo se inicia al pulsar «Traducir» después de leer el aviso.
@@ -53,7 +53,7 @@ motor de Claude Code, no llaman a modelos y no necesitan credenciales. Se ejecut
 por separado porque el kit de mods no ofrece los módulos de Node.js que utiliza
 este archivo de pruebas.
 
-Resultado local de la `0.4.0`: 25 pruebas superadas con Node.js `24.21.0`. Incluyen CRLF y
+Resultado local de la `0.4.1`: 26 pruebas superadas con Node.js `24.21.0`. Incluyen CRLF y
 espacios originales, fences y comentarios HTML, identificadores y URLs, colisiones
 de marcadores, intercambio entre segmentos, respuestas malformadas y límites.
 
@@ -102,8 +102,12 @@ pasaron también las 21 pruebas de funciones puras (local). No hubo llamadas a u
 modelo real. Ambos resultados son de la `0.3.0`; con la `0.4.0`, en el mismo equipo y
 fecha, la validación pasó y el kit dio **16 pass y 0 fail** (plataforma).
 
+El 2026-12-28, con Claude Code `2.1.355`, la `0.4.1` superó la validación estricta y el kit dio
+**18 pass y 0 fail** (plataforma). No hubo llamadas a un modelo real ni se ha visto el aviso
+de traducción parcial en una sesión real.
+
 Los archivos `tests/panel.test.ts` y `tests/translation-panel.test.ts` contienen
-16 pruebas escritas: seis del lector y diez de la integración de traducción.
+18 pruebas escritas: seis del lector y doce de la integración de traducción.
 Sustituyen las lecturas, las respuestas del modelo y el resto de llamadas necesarias
 mediante el kit `claude-code/testing`. No leen las skills instaladas ni contactan
 con un proveedor real.
@@ -113,8 +117,8 @@ carga expresa del archivo, conservación del texto, rutas y tamaños inválidos,
 descarte de lecturas tardías. Las pruebas de traducción comprueban la ausencia
 de peticiones automáticas, la llamada expresa y su contenido preparado, los
 estados de éxito y error, la conservación del original, los resultados inválidos,
-la interrupción, el caso sin prosa traducible, el cambio de idioma y el aviso de
-cambio de orden en chino.
+la interrupción, el caso sin prosa traducible, el cambio de idioma, el aviso de
+cambio de orden en chino y el aviso de traducción parcial.
 
 Un fallo al validar o al ejecutar debe corregirse antes de afirmar compatibilidad
 con la versión concreta mostrada por `claude --version`.
@@ -201,7 +205,8 @@ pruebas automatizadas cubren las respuestas tardías sin realizar peticiones rea
 Los recuentos mostrados son tokens comunicados por Claude Code, no dinero.
 Revisa la fidelidad de la prosa por separado de la conservación de los literales.
 Los bloques ambiguos, en particular código dentro de listas o citas, pueden
-quedar sin traducir por la protección conservadora del prototipo.
+quedar sin traducir por la protección conservadora del prototipo. Si un bloque de código
+empieza dentro de una lista o cita, el panel avisa de la línea desde la que no se traduce.
 
 ## Traducciones reales por idioma
 

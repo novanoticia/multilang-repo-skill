@@ -31,6 +31,7 @@ let translatedWithModel = false
 let activeView = 'original'
 let usageMessage = ''
 let reorderedSegments = 0
+let untranslatedFrom = 0
 let translationController = null
 
 class ReaderError extends Error {}
@@ -44,6 +45,7 @@ function clearTranslation() {
   activeView = 'original'
   usageMessage = ''
   reorderedSegments = 0
+  untranslatedFrom = 0
 }
 
 function clearReader() {
@@ -189,7 +191,9 @@ async function translateOriginal($) {
     let usedModel = false
     if (plan.segmentCount === 0) {
       resultText = plan.restore('{"segments":[]}')
-      usageMessage = 'No hay prosa traducible: se han conservado los literales sin llamar al modelo.'
+      usageMessage = plan.untranslatedFrom
+        ? 'No se ha llamado al modelo: no hay nada que traducir antes del bloque de código indicado en el aviso.'
+        : 'No hay prosa traducible: se han conservado los literales sin llamar al modelo.'
     } else {
       const reply = await $.model.complete({
         model: 'haiku',
@@ -214,6 +218,7 @@ async function translateOriginal($) {
     if (!panelOpen || request !== generation || controller.signal.aborted) return
     translated = resultText
     translatedWithModel = usedModel
+    untranslatedFrom = plan.untranslatedFrom
     status = 'completed'
     activeView = 'translation'
   } catch (error) {
@@ -290,7 +295,8 @@ export function register(on) {
         })]),
         Text({ children: [status === 'ready' ? 'Preparado'
           : status === 'translating' ? 'Traduciendo…'
-          : status === 'completed' ? 'Completado'
+          : status === 'completed' ? (!untranslatedFrom ? 'Completado'
+            : translatedWithModel ? 'Completado en parte' : 'Sin traducir')
           : status === 'loading' ? 'Leyendo…'
           : status === 'error' ? 'Error: ' + errorMessage
           : 'Sin archivo seleccionado.'] }),
@@ -336,6 +342,9 @@ export function register(on) {
         Text({ children: [activeView === 'translation'
           ? (translatedWithModel ? 'Traducción de lectura — generada con IA; requiere revisión humana.'
             : 'Contenido conservado — sin llamada al modelo.') : 'Original'] }),
+        ...(activeView === 'translation' && untranslatedFrom ? [Text({ children: [
+          'Aviso: desde la línea ' + untranslatedFrom + ' del original, todo queda sin traducir. Ahí empieza un bloque de código'
+          + ' dentro de una lista o cita, y esta versión conserva el resto del documento.'] })] : []),
         ...(activeView === 'translation' && reorderedSegments ? [Text({ children: [
           'Aviso: el código o los nombres protegidos cambian de orden en ' + reorderedSegments
           + ' fragmento(s). Compáralos con el original: un intercambio puede invertir el sentido.'] })] : []),

@@ -96,6 +96,17 @@ test('los bloques de código en citas y listas anidadas permanecen literales', (
   assert.equal(nested.segmentCount, 1)
 })
 
+test('se comunica desde qué línea queda el resto del documento sin traducir', () => {
+  const cases = [
+    ['Texto anterior.\n\n- ```sh\n  echo dato\n  ```\n\nTexto posterior.\n', 3],
+    ['---\r\nname: prueba\r\n---\r\n\r\nTexto anterior.\r\n> ~~~\r\n> dato\r\n> ~~~\r\n', 6],
+    ['1. ```sh\n   echo dato\n   ```\n\nTexto posterior.\n', 1],
+    ['Texto anterior.\n\n```sh\necho dato\n```\n\nTexto posterior.\n', 0],
+    ['- Elemento con `codigo` en línea.\n', 0],
+  ]
+  for (const [source, line] of cases) assert.equal(prepareTranslation(source).untranslatedFrom, line, source)
+})
+
 test('los spans de código admiten varios backticks y más de una línea', () => {
   const source = 'Usa ``comando `opaco`\ncontinuación ficticia`` con cuidado.\n'
   const plan = prepareTranslation(source)
