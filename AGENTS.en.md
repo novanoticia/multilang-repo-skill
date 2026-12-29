@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=4e2760c4d5ba estado=borrador-ia -->
+<!-- i18n fuente-sha256=13d052287901 estado=borrador-ia -->
 
 # AGENTS.md
 
@@ -21,6 +21,7 @@ skills/multilang-repo-skill/i18n/        mirror translations (en/, fr/, hi/, zh-
 skills/multilang-repo-skill/scripts/     verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py,
                                       comprobar_paridad.py
 skills/multilang-repo-skill/scripts/tests/  unittest tests of the four scripts
+tests/                                tests of this document's rules (not part of the skill)
 mods/skill-reader/                    optional mod “Lector de skills”; its tests, in PRUEBAS.md
 README.en.md, AGENTS.en.md            English translations of these two documents
 CHANGELOG.md                          changes by version, with the approved exceptions
@@ -36,6 +37,13 @@ cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tes
 ```
 
 Today there are **158 tests** and all of them pass. If you see fewer, one is not being discovered.
+
+The rules of this document that need no human judgment (identifiers, versions, limits, figures) are checked separately,
+from the root:
+
+```bash
+python3 -B -m unittest discover -s tests
+```
 
 ```bash
 claude plugin validate --strict .                 # manifest, marketplace and skill
@@ -115,7 +123,7 @@ python3 -B $S/scripts/comprobar_paridad.py --par AGENTS.md AGENTS.en.md --estric
    together. If you do not change `version`, whoever already has the plugin does not receive the update.
    When `SKILL.md` changes, its fingerprint changes: update the header of the four `i18n/<idioma>/SKILL.md` files and add the
    entry to `CHANGELOG.md`.
-2. Run the tests, `claude plugin validate --strict .` and the parity of the translations.
+2. Run the tests of the scripts and of the rules, `claude plugin validate --strict .` and the parity of the translations.
 3. Create the Release with the tag `vX.Y.Z` and attach `multilang-repo-skill.zip`, which contains the
    folder `skills/multilang-repo-skill/` (with `i18n/`) at the root of the ZIP, without `__pycache__` or
    `.DS_Store`. Check the ZIP by unzipping it into an empty folder and running the tests there.

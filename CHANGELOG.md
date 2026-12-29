@@ -3,6 +3,20 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-29 (reglas del repositorio)
+
+No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.1).
+
+### Añadido
+- `tests/test_reglas_repo.py`, que el CI ejecuta en cada PR y al llegar a `main`: identificadores definidos una sola vez,
+  bien situados en el índice y citados solo si existen; `SKILL.md` por debajo de 500 líneas; tabla de Recursos e índices
+  de las referencias; `name` y `description`; dependencias de los scripts; versión, número de pruebas, módulos y
+  plantillas; nota de IA; y ausencia de rutas personales y ficheros de sistema.
+
+### Limitaciones
+- No comprueba lo que necesita criterio humano (coherencia entre reglas, nivel de cada afirmación) ni que los scripts no
+  escriban ficheros. `claude plugin validate` sigue haciendo falta: aquí no se analiza el YAML.
+
 ## Sin publicar — 2026-12-28 (mod opcional 0.4.1)
 
 No cambia `SKILL.md`, los scripts ni la versión de la skill (sigue la 9.2.1).
