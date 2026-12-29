@@ -19,6 +19,7 @@ skills/multilang-repo-skill/i18n/        traducciones espejo (en/, fr/, hi/, zh-
 skills/multilang-repo-skill/scripts/     verificar_adiciones.py, validar_catalogos.py, resolver_idioma.py,
                                       comprobar_paridad.py
 skills/multilang-repo-skill/scripts/tests/  pruebas unittest de los cuatro scripts
+tests/                                pruebas de las reglas de este documento (no forman parte de la skill)
 mods/skill-reader/                    mod opcional «Lector de skills»; sus pruebas, en PRUEBAS.md
 README.en.md, AGENTS.en.md            traducciones al inglés de estos dos documentos
 CHANGELOG.md                          cambios por versión, con las excepciones aprobadas
@@ -34,6 +35,13 @@ cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tes
 ```
 
 Hoy son **158 pruebas** y salen todas en verde. Si ves menos, alguna no se está descubriendo.
+
+Las reglas de este documento que no necesitan criterio humano (identificadores, versiones, límites, cifras) se comprueban
+aparte, desde la raíz:
+
+```bash
+python3 -B -m unittest discover -s tests
+```
 
 ```bash
 claude plugin validate --strict .                 # manifiesto, marketplace y skill
@@ -115,7 +123,7 @@ python3 -B $S/scripts/comprobar_paridad.py --par AGENTS.md AGENTS.en.md --estric
    `SKILL.md`. Si no cambias `version`, quien ya tiene el plugin no recibe la actualización. Al cambiar
    `SKILL.md` cambia su huella: actualiza la cabecera de los cuatro `i18n/<idioma>/SKILL.md` y añade la entrada al
    `CHANGELOG.md`.
-2. Pasa las pruebas, `claude plugin validate --strict .` y la paridad de las traducciones.
+2. Pasa las pruebas de los scripts y de las reglas, `claude plugin validate --strict .` y la paridad de las traducciones.
 3. Crea la Release con la etiqueta `vX.Y.Z` y adjunta `multilang-repo-skill.zip`, que contiene la
    carpeta `skills/multilang-repo-skill/` (con `i18n/`) en la raíz del ZIP, sin `__pycache__` ni
    `.DS_Store`. Comprueba el ZIP descomprimiéndolo en una carpeta vacía y pasando allí las pruebas.
