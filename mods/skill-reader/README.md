@@ -90,8 +90,10 @@ claude --plugin-dir ./mods/skill-reader
 Dentro de la sesión:
 
 1. Ejecuta `/skill-reader`.
-2. Introduce una ruta local, por ejemplo
-   `skills/multilang-repo-skill/SKILL.md`.
+2. Pulsa `Tab` para entrar en el campo de ruta e introduce una ruta local, por ejemplo
+   `skills/multilang-repo-skill/SKILL.md`. Sin ese `Tab`, lo que escribas va a la caja
+   de mensajes y Enter se lo envía a Claude. Si ya has escrito ahí, bórralo y pulsa
+   `ctrl+x Tab` y otra vez `Tab`.
 3. Pulsa «Cargar original» o Enter en el campo de ruta.
 4. Lee el original. El estado pasa de «Leyendo…» a «Preparado»; si falla la
    carga, aparece «Error» con una explicación breve.
@@ -227,8 +229,10 @@ panel; [PRUEBAS.md](PRUEBAS.md) detalla los resultados y los rechazos. Ninguna
 persona ha revisado todavía las traducciones al inglés, al francés ni al chino.
 
 El 2026-12-28, la `0.4.1` superó la validación estricta y las 18 pruebas del kit con
-Claude Code `2.1.355` (plataforma). El aviso de traducción parcial no se ha visto en una
-sesión real.
+Claude Code `2.1.355` (plataforma). El 2026-12-29, un
+agente comprobó el aviso de traducción parcial en una sesión real de esa versión, con
+Haiku (plataforma): los tres casos dieron el estado y la línea esperados. Falta la
+comprobación humana; el detalle está en [PRUEBAS.md](PRUEBAS.md).
 
 La versión mínima compatible sigue pendiente de determinar. Desktop y VS Code
 no se han probado.

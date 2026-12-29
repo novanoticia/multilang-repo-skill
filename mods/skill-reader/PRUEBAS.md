@@ -103,8 +103,8 @@ modelo real. Ambos resultados son de la `0.3.0`; con la `0.4.0`, en el mismo equ
 fecha, la validación pasó y el kit dio **16 pass y 0 fail** (plataforma).
 
 El 2026-12-28, con Claude Code `2.1.355`, la `0.4.1` superó la validación estricta y el kit dio
-**18 pass y 0 fail** (plataforma). No hubo llamadas a un modelo real ni se ha visto el aviso
-de traducción parcial en una sesión real.
+**18 pass y 0 fail** (plataforma). No hubo llamadas a un modelo real. El aviso
+de traducción parcial se comprobó después: véase «Aviso de traducción parcial en una sesión real».
 
 Los archivos `tests/panel.test.ts` y `tests/translation-panel.test.ts` contienen
 18 pruebas escritas: seis del lector y doce de la integración de traducción.
@@ -129,7 +129,8 @@ con la versión concreta mostrada por `claude --version`.
 claude --plugin-dir ./mods/skill-reader
 ```
 
-Ejecuta `/skill-reader` dentro de esa sesión. Comprueba estos casos:
+Ejecuta `/skill-reader` dentro de esa sesión y pulsa `Tab` antes de escribir la ruta: sin
+él, el texto va a la caja de mensajes. Comprueba estos casos:
 
 | Caso | Resultado esperado |
 | --- | --- |
@@ -184,7 +185,7 @@ Keep the identifier R17 unchanged and the URL https://example.invalid/guide.
 
 1. Usa una copia actualizada del repositorio y carga el mod con el
    comando anterior. Ejecuta `/skill-reader`.
-2. Introduce la ruta de ese archivo y pulsa «Cargar original». Antes de traducir,
+2. Pulsa `Tab`, introduce la ruta de ese archivo y pulsa «Cargar original». Antes de traducir,
    comprueba que el original se ve y elige el idioma en el selector (por defecto,
    «Español»).
 3. Lee el aviso de envío y consumo. Solo si quieres realizar la petición real,
@@ -227,6 +228,26 @@ respuestas guardadas que se habían rechazado por ello se aceptan, sin llamadas 
 
 Son muestras pequeñas: orientan, no miden una tasa. La lectura de los resultados la
 hizo un modelo; falta la revisión humana en los tres idiomas.
+
+## Aviso de traducción parcial en una sesión real
+
+El 2026-12-29, en macOS con Claude Code `2.1.355`, un agente manejó con el teclado una sesión
+interactiva con la `0.4.1` cargada mediante `--plugin-dir` y leyó la pantalla (plataforma).
+Usó tres archivos sintéticos en inglés, en este orden y sin cerrar el panel:
+
+| Archivo | Estado | Aviso |
+| --- | --- | --- |
+| Prosa y, en la línea 10, código dentro de una lista | «Completado en parte» | Desde la línea 10, solo en la vista «Traducción» |
+| Código fuera de listas | «Completado» | Ninguno |
+| Código dentro de una lista en la línea 1 | «Sin traducir» | Desde la línea 1, sin llamar al modelo |
+
+En el primero, la prosa anterior al bloque salió en español y el resto quedó en inglés. Los
+archivos originales no cambiaron. Hubo dos llamadas a Haiku, una por cada uno de los dos primeros.
+Falta la comprobación humana y no se probó un terminal estrecho.
+
+Al abrir el panel, el texto fue a la caja de mensajes hasta pulsar `Tab`, aunque el mod pide
+el foco. Al cargar el mod con `--plugin-dir`, apareció un `tsconfig.json` en su
+carpeta: no lo incluyas en un commit.
 
 ## Directorio de Claude
 
