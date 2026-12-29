@@ -3,6 +3,14 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## Sin publicar — 2026-12-29 (documentación del mod opcional)
+
+No cambia `SKILL.md`, los scripts, el código del mod ni ninguna versión.
+
+### Cambiado
+- `mods/skill-reader/`: el README explica que hay que pulsar `Tab` antes de escribir la ruta; sin él, el texto va a la caja
+  de mensajes. `PRUEBAS.md` recoge la comprobación del aviso de traducción parcial en una sesión real.
+
 ## Sin publicar — 2026-12-29 (reglas del repositorio)
 
 No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.1).
