@@ -185,7 +185,7 @@ dans le journal :
 | `plataforma` (plateforme) | Usage réel sur la plateforme cible (p. ex. la skill installée et utilisée) | Une simulation de l'agent |
 | `humana` (humaine) | Relecture d'une personne identifiée | L'avis d'un autre modèle |
 
-États : `superada` (réussie), `fallida` (échouée), `pendiente` (en attente) et `no aplica` (sans objet,
+États : `superada` (réussie), `fallida` (échouée), `pendiente` (en attente : conçue et non exécutée) et `no aplica` (sans objet,
 avec motif). Ne présentez jamais un test conçu comme exécuté. Une affirmation d'absence (« sans
 vulnérabilités », « 100 % », « sans injection ») ne vaut que comme résultat borné d'un contrôle nommé :
 « le validateur X n'a trouvé aucune clé absente dans 4 catalogues ».

@@ -49,6 +49,10 @@ menos seguro es la terminología de este marco (p. ej. «marca», «respaldo», 
   se comprobaron con `comprobar_paridad.py --completo` (0 errores, 0 avisos) y con una auditoría propia de
   las frases literales; **ningún evaluador nativo ha leído las respuestas** que producen.
 
+## Lectura de fidelidad por modelos
+
+- 2026-12-31, `SKILL.md` y las referencias `seguridad`, `publicacion`, `delegacion` e `idioma-de-la-respuesta` de los cuatro idiomas: lectores Gemini 4 Neon y juez GPT-6.3 Astra. Errores puestos a propósito y encontrados: `en` 5 de 5, `fr` 5 de 5, `zh-Hans` 5 de 5, `hi` 5 de 5. Errores reales confirmados y corregidos: `fr` 1, `hi` 2, `en` 0, `zh-Hans` 0. No es una revisión humana ni cambia ningún estado (M6); los demás ficheros no se han leído.
+
 ## Pendiente de una persona
 
 - Revisión humana de cada idioma, empezando por `SKILL.md` y las reglas R12, R13 y R18, y por el hindi (`experimental`).
