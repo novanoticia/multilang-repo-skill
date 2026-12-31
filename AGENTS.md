@@ -34,7 +34,7 @@ Ejecuta las pruebas sin tuberías detrás, para que el código de salida sea el 
 cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tests
 ```
 
-Hoy son **205 pruebas** y salen todas en verde. Si ves menos, alguna no se está descubriendo.
+Hoy son **206 pruebas** y salen todas en verde. Si ves menos, alguna no se está descubriendo.
 
 Las reglas de este documento que no necesitan criterio humano (identificadores, versiones, límites, cifras) se comprueban
 aparte, desde la raíz:

@@ -480,6 +480,10 @@ class PruebasAtributosHtml(Base):
         # Lo que sigue a esa etiqueta se sigue mirando.
         self.assertIn(self.AVISO[0], self.hallados(ref, 'Use <a href="/x" title="see <b>">c</a><i onclick="x()">'))
 
+    def test_una_etiqueta_sin_cerrar_con_valores_tambien_se_mira(self):
+        # Al insertarse en una página, el «>» siguiente la completa.
+        self.assertEqual(self.hallados("Pulsa", 'Click <img src=x onerror="alert(1)" '), self.AVISO)
+
     def test_un_igual_suelto_no_oculta_los_atributos_siguientes(self):
         self.assertEqual(self.hallados("<b>Pulsa</b>", "<b =x onclick=alert(1)>Click</b>"), self.AVISO)
 

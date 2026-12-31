@@ -218,14 +218,14 @@ Cambios posteriores a la 9.2.1, sin versión nueva. Los resultados anteriores de
 
 | Comprobación | Resultado | Nivel |
 |---|---|---|
-| Pruebas de los scripts | 205 superadas (158 anteriores más 47 nuevas) con Python 3.8.20 y 3.14.8 | `local` |
+| Pruebas de los scripts | 206 superadas (158 anteriores más 48 nuevas) con Python 3.8.20 y 3.14.8 | `local` |
 | Cinco fallos de `validar_catalogos.py` con `--estricto` | Reproducidos con el script anterior y corregidos: `TODO` como palabra en es, pt y gl; categorías CLDR ausentes; atributos HTML; invisibles fuera de sitio; y claves con punto que se confunden con anidadas | `local` |
 | Tabla de plurales | 72 códigos de idioma, idénticos a [CLDR 49.1](https://github.com/unicode-org/cldr/blob/release-49-1/common/supplemental/plurals.xml). Falta `vi` a propósito: CLDR 49 le añadió `one` y los entornos con CLDR 48 no la usan | `local` |
 | Efecto en i18next 27.2.17 | Reproducido: sin `many`, el ruso muestra «5 файла»; sin `one`, el inglés muestra «1 files»; una clave plana con punto se encuentra igual | `local` |
 | Catálogos de tres proyectos públicos con i18next (LibreChat `1587bdc`, memos `2f20b8d`, outline `910cc5c`) | 38 avisos nuevos, todos `plural-incompleto` y todos en LibreChat; ningún error nuevo. De 20 revisados, las categorías faltan en los 20; en 3 la forma que se muestra en su lugar también es correcta | `local` |
 | Casos de un adversario de otra familia de modelos, sin acceso a las pruebas | 10 entregados, 10 reproducidos y 10 corregidos: 4 de `validar_catalogos.py`, 3 de `comprobar_paridad.py`, 2 de `verificar_adiciones.py` y 1 de `resolver_idioma.py` | `local` |
 | 16 mutantes del mismo adversario, cuatro por script | **4 de 16 detectados** con las pruebas que había al recibirlos (182); 16 de 16 tras añadir una prueba por superviviente. Tres se trasladaron a la línea equivalente porque la corrección de un caso la había cambiado | `local` |
-| Revisión de la persona responsable sobre `7f10a82` | Halló que el recorrido de las etiquetas HTML crecía con el cuadrado de la longitud (32 s con 32 000 caracteres) y leía como etiqueta lo escrito dentro de un `title`. Corregido: 0,01 s y ningún aviso en ese caso. Al hacerlo se corrigió también un `=` suelto que ocultaba los atributos siguientes. 4 roturas: 3 detectadas y una que señaló una rama sobrante, que se quitó | `local` |
+| Revisión con otro agente de IA (Claude Code), encargada por la persona responsable, sobre `7f10a82` | Halló que el recorrido de las etiquetas HTML crecía con el cuadrado de la longitud (32 s con 32 000 caracteres) y leía como etiqueta lo escrito dentro de un `title`. Corregido: 0,01 s y ningún aviso en ese caso. Al hacerlo se corrigió también un `=` suelto que ocultaba los atributos siguientes. 4 roturas: 3 detectadas y una que señaló una rama sobrante, que se quitó. Una segunda revisión halló una rotura que ninguna prueba detectaba (no mirar las etiquetas sin cerrar); ahora la detecta una prueba nueva | `local` |
 | Revisión automática del PR (Mistral) | Sin hallazgos. Su única comprobación pendiente, los enlaces por referencia relativos entre raíces distintas, es ahora una prueba | `local` |
 | Roturas propias del código nuevo | 38 de 38 detectadas al final. Dos sobrevivieron antes: una mostró una condición redundante, que se quitó, y otra pidió una prueba | `local` |
 
