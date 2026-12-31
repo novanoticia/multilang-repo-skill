@@ -3,6 +3,52 @@
 El formato sigue Doc5: Añadido, Cambiado, Corregido y Limitaciones, con las excepciones aprobadas (D23) y
 las líneas del original que cambian. Las frases de estado valen a la fecha de cada entrada (R8).
 
+## 9.3.0 — 2026-12-31
+
+**Con `--estricto`, una validación que antes pasaba puede fallar ahora:** `validar_catalogos.py` señala errores que daba por
+buenos.
+
+### Añadido
+- `scripts/validar_catalogos.py` avisa de:
+  - las categorías plurales de CLDR 49.1 que faltan en cada traducción, con `--plurales sufijo` (`plural-incompleto`). En ca,
+    es, fr, gl, it y pt, la falta de `many` es informativa; los ordinales y los idiomas fuera de la tabla quedan sin comprobar;
+  - los atributos HTML nuevos, cambiados o perdidos, los destinos externos escritos con entidades y los `alt`, `title` o
+    `aria-label` que se quitan o se vacían (`atributos-html-distintos`). Traducirlos no avisa, y cambiar una ruta relativa
+    por otra es informativo;
+  - ZWNJ, ZWJ, selectores de variación, rellenos Hangul y U+2028/U+2029 fuera de sus usos legítimos;
+  - las claves con punto que se confunden con una anidada (`clave-otra-estructura`, `clave-ambigua`).
+- `tests/test_reglas_repo.py`, que el CI ejecuta en cada PR y al llegar a `main`: identificadores definidos una sola vez,
+  bien situados en el índice y citados solo si existen; `SKILL.md` por debajo de 500 líneas; tabla de Recursos e índices
+  de las referencias; `name` y `description`; dependencias de los scripts; versión, número de pruebas, módulos y
+  plantillas; nota de IA; y ausencia de rutas personales y ficheros de sistema.
+
+### Cambiado
+- **Línea 5 de `SKILL.md`**, `metadata.version`, de 9.2.1 a 9.3.0 (y `version` de `plugin.json`). El resto de `SKILL.md`
+  no cambia; los cuatro espejos actualizan la huella.
+- `scripts/validar_catalogos.py` da error, aunque no se use `--estricto`, con `NaN` o `Infinity` en el JSON; con un catálogo
+  «revisado» cuya lista de revisores está en blanco; si falta `other` en la referencia, con `--plurales sufijo`; y con un
+  `TODO` en la traducción cuando la referencia en es, pt o gl contiene la palabra «TODO».
+
+### Corregido
+- `i18n/fr/SKILL.md` e `i18n/hi/SKILL.md`: cuatro frases que decían otra cosa o admitían otra lectura. En francés, qué
+  significa `pendiente` (R7). En hindi, cuándo se hace un commit (R19), dónde va un dato sin comprobar (R10) y qué cambio
+  de la salida por defecto obliga a parar (R18). Siguen en `borrador-ia`.
+- `scripts/validar_catalogos.py`: «SELECCIONAR TODO» ya no es una marca pendiente. En es, pt y gl solo cuentan `TODO:` y
+  `TODO(`.
+- `scripts/comprobar_paridad.py`: compara los enlaces por referencia («[guia]: ruta») y las líneas con `#` que son código
+  (`#define`), y no confunde un fragmento traducido de un enlace absoluto con otro destino.
+- `scripts/resolver_idioma.py`: una copia como `fr.backup.json` ya no cuenta como idioma.
+- `scripts/verificar_adiciones.py`: reconoce el frontmatter de un fichero con BOM y la eliminación aprobada de una de dos
+  líneas iguales.
+
+### Limitaciones
+- Los falsos avisos de los atributos HTML no se han medido con catálogos reales: los tres proyectos probados no los usan.
+- Los escenarios de comportamiento no se han repetido. Los de francés e hindi se midieron con las frases anteriores.
+- La lectura de las traducciones la hicieron modelos y abarca cinco ficheros por idioma. Ninguna persona las ha revisado.
+- `tests/test_reglas_repo.py` no comprueba lo que necesita criterio humano (coherencia entre reglas, nivel de cada
+  afirmación) ni que los scripts no escriban ficheros. `claude plugin validate` sigue haciendo falta: aquí no se analiza el
+  YAML.
+
 ## Sin publicar — 2026-12-29 (documentación del mod opcional)
 
 No cambia `SKILL.md`, los scripts, el código del mod ni ninguna versión.
@@ -10,20 +56,6 @@ No cambia `SKILL.md`, los scripts, el código del mod ni ninguna versión.
 ### Cambiado
 - `mods/skill-reader/`: el README explica que hay que pulsar `Tab` antes de escribir la ruta; sin él, el texto va a la caja
   de mensajes. `PRUEBAS.md` recoge la comprobación del aviso de traducción parcial en una sesión real.
-
-## Sin publicar — 2026-12-29 (reglas del repositorio)
-
-No cambia `SKILL.md`, los scripts ni la versión (sigue la 9.2.1).
-
-### Añadido
-- `tests/test_reglas_repo.py`, que el CI ejecuta en cada PR y al llegar a `main`: identificadores definidos una sola vez,
-  bien situados en el índice y citados solo si existen; `SKILL.md` por debajo de 500 líneas; tabla de Recursos e índices
-  de las referencias; `name` y `description`; dependencias de los scripts; versión, número de pruebas, módulos y
-  plantillas; nota de IA; y ausencia de rutas personales y ficheros de sistema.
-
-### Limitaciones
-- No comprueba lo que necesita criterio humano (coherencia entre reglas, nivel de cada afirmación) ni que los scripts no
-  escriban ficheros. `claude plugin validate` sigue haciendo falta: aquí no se analiza el YAML.
 
 ## Sin publicar — 2026-12-28 (mod opcional 0.4.1)
 

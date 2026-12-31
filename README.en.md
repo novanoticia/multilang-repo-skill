@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=573bbdc94676 estado=borrador-ia -->
+<!-- i18n fuente-sha256=28a1cc28ab14 estado=borrador-ia -->
 
 # MultiLang Repo Skill
 
@@ -74,7 +74,7 @@ cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tes
 
 ## Status
 
-Version 9.2.1 (as of 2026-12-28). What has been checked, with its level (details of 9.0.0 and the 9.1.x
+Version 9.3.0 (as of 2026-12-31). What has been checked, with its level (details of 9.0.0 and the 9.1.x
 addendum in [docs/VALIDACION.md](docs/VALIDACION.md)):
 
 - **9.0.0:** skill validator, structural checks and identifier checks without errors (`local`); 78
@@ -98,6 +98,9 @@ addendum in [docs/VALIDACION.md](docs/VALIDACION.md)):
 - **9.2.0:** languages `fr`, `zh-Hans` and `hi` (19 files each, `borrador-ia`; Hindi `experimental`); `zh-Hant`/`zh-TW` do not fall back to `zh-Hans`. Round-7 regression (`simulada`): 30 runs, 30 PASS (E-21 by equivalent, not literal), graded by three independent evaluators (details in [docs/ESCENARIOS-9.2.0.md](docs/ESCENARIOS-9.2.0.md)).
 - **9.2.1:** `validar_catalogos.py` no longer passes catalogs it has not read. 158 tests with Python 3.9 to 3.14
   (`local`) and with 3.8, 3.11 and 3.14 (`ci`). The text of the skill does not change and the scenarios have not been repeated.
+- **9.3.0:** `validar_catalogos.py` detects more errors (plurals, HTML attributes, invisible characters and dotted keys)
+  and four sentences in the translations are corrected, one in French and three in Hindi. 211 tests with Python 3.8, 3.11,
+  3.12 and 3.13 (`local`) and with 3.8 and 3.14 (`ci`). The Spanish text of the skill does not change and the scenarios have not been repeated.
 
 Real use (`plataforma`): as of 2026-12-22 two projects are on record, both with the skill installed as a plugin in
 Claude Code and invoked on the repository:

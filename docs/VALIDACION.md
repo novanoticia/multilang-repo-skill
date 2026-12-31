@@ -212,13 +212,16 @@ de este documento no se modifican: valen para sus versiones.
 - Límites: las roturas las diseñó quien escribió el cambio; las subcarpetas se señalan, pero no se validan; el uso del
   validador corregido en un proyecto real queda `pendiente`.
 
-## Adenda sin publicar (2026-12-31): cinco fallos del validador y revisión de un adversario
+## Adenda 9.3.0 (2026-12-31): cinco fallos del validador y revisión de un adversario
 
-Cambios posteriores a la 9.2.1, sin versión nueva. Los resultados anteriores de este documento no se modifican.
+La 9.3.0 cambia los cuatro scripts y cuatro frases de las traducciones (detalle en el [CHANGELOG](../CHANGELOG.md)). Los
+resultados anteriores de este documento no se modifican: valen para sus versiones.
 
 | Comprobación | Resultado | Nivel |
 |---|---|---|
 | Pruebas de los scripts | 211 superadas (158 anteriores más 53 nuevas) con Python 3.8.20, 3.11.18, 3.12.3 y 3.13.18 | `local` |
+| Pruebas de los scripts en GitHub Actions | Superadas con Python 3.8 y 3.14 (commit `a24ec87`, ejecución 52991145180, con los mismos scripts) | `ci` |
+| `SKILL.md` con `verificar_adiciones.py` | Frente a `v9.2.1` solo cambia la línea 5, `metadata.version`; como esa base ya tiene el bloque de idioma, se usaron marcadores que no existen para comparar el fichero entero. Frente a `v9.0.0`, solo el bloque delimitado y las líneas 3 y 5 | `estática` |
 | Cinco fallos de `validar_catalogos.py` con `--estricto` | Reproducidos con el script anterior y corregidos: `TODO` como palabra en es, pt y gl; categorías CLDR ausentes; atributos HTML; invisibles fuera de sitio; y claves con punto que se confunden con anidadas | `local` |
 | Tabla de plurales | 72 códigos de idioma, idénticos a [CLDR 49.1](https://github.com/unicode-org/cldr/blob/release-49-1/common/supplemental/plurals.xml). Falta `vi` a propósito: CLDR 49 le añadió `one` y los entornos con CLDR 48 no la usan | `local` |
 | Efecto en i18next 27.2.17 | Reproducido: sin `many`, el ruso muestra «5 файла»; sin `one`, el inglés muestra «1 files»; una clave plana con punto se encuentra igual | `local` |
@@ -237,3 +240,5 @@ Cambios posteriores a la 9.2.1, sin versión nueva. Los resultados anteriores de
   falsos avisos de esas reglas, tampoco del `alt` eliminado; sí contienen más de 2 000 ZWNJ, sin ningún aviso nuevo. Los
   nombres de carpeta con un juego de caracteres fuera de la lista del script se descartan. Los plurales ordinales, los
   idiomas fuera de la tabla y las categorías del catálogo de referencia (salvo `other`) no se comprueban.
+- Los escenarios de comportamiento no se han repetido: los de francés e hindi se midieron con las frases anteriores
+  (`pendiente`). La lectura de las traducciones por modelos está en `i18n/ESTADO.md`.
