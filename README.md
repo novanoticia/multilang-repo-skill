@@ -74,7 +74,7 @@ cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tes
 
 ## Estado
 
-Versión 9.2.1 (a fecha 2026-12-28). Lo comprobado, con su nivel (detalle de 9.0.0 y adenda de 9.1.x en
+Versión 9.3.0 (a fecha 2026-12-31). Lo comprobado, con su nivel (detalle de 9.0.0 y adenda de 9.1.x en
 [docs/VALIDACION.md](docs/VALIDACION.md)):
 
 - **9.0.0:** validador de skills, comprobaciones estructurales y de identificadores sin errores
@@ -98,6 +98,9 @@ Versión 9.2.1 (a fecha 2026-12-28). Lo comprobado, con su nivel (detalle de 9.0
 - **9.2.0:** idiomas `fr`, `zh-Hans` y `hi` (19 ficheros cada uno, `borrador-ia`; hindi `experimental`); `zh-Hant`/`zh-TW` no caen en `zh-Hans`. Regresión de la ronda 7 (`simulada`): 30 ejecuciones, 30 PASS (E-21 por equivalente, no literal), calificadas por tres evaluadores independientes (detalle en [docs/ESCENARIOS-9.2.0.md](docs/ESCENARIOS-9.2.0.md)).
 - **9.2.1:** `validar_catalogos.py` deja de dar por buenos catálogos que no ha leído. 158 pruebas con Python 3.9 a 3.14
   (`local`) y con 3.8, 3.11 y 3.14 (`ci`). El texto de la skill no cambia y no se han repetido los escenarios.
+- **9.3.0:** `validar_catalogos.py` detecta más errores (plurales, atributos HTML, caracteres invisibles y claves con punto)
+  y se corrigen cuatro frases de las traducciones, una en francés y tres en hindi. 211 pruebas con Python 3.8, 3.11, 3.12 y
+  3.13 (`local`) y con 3.8 y 3.14 (`ci`). El texto español de la skill no cambia y no se han repetido los escenarios.
 
 Uso real (`plataforma`): a fecha 2026-12-22 constan dos proyectos, ambos con la skill instalada como plugin en
 Claude Code e invocada sobre el repositorio:

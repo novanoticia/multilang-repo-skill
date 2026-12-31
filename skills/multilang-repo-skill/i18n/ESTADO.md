@@ -1,7 +1,7 @@
 # Estado de las traducciones
 
 Registro del estado real de cada idioma (D12, T5). Las frases de estado envejecen (R8): las de este
-fichero valen **a fecha 2026-10-13, rama `i18n/fr-zh-hi`**, y hay que revisarlas antes de cada publicación.
+fichero valen **a fecha 2026-12-31, versión 9.3.0**, y hay que revisarlas antes de cada publicación.
 
 | Idioma | Estado | Redactó | Revisó | Cobertura |
 |---|---|---|---|---|
