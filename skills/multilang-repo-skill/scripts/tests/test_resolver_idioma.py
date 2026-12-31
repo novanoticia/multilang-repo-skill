@@ -166,6 +166,41 @@ class TablaDeCasos(unittest.TestCase):
         self.assertIn("entrada_invalida", codigos(r))
 
 
+class HalladasPorElAdversario(unittest.TestCase):
+    """Casos y mutantes que diseñó un revisor ajeno a este código (docs/VALIDACION.md)."""
+
+    DISPONIBLES = ["es", "en", "fr"]
+
+    def test_una_copia_con_otra_extension_no_es_un_catalogo(self):
+        carpeta = tempfile.mkdtemp()
+        try:
+            for nombre in ("es.json", "fr.backup.json", "sr@latin.json"):
+                open(os.path.join(carpeta, nombre), "w").close()
+            for nombre in ("de.old", "pt_BR.UTF-8", "ca_ES.UTF-8@valencia"):
+                os.mkdir(os.path.join(carpeta, nombre))
+            self.assertEqual(sorted(ri.descubrir_catalogos(carpeta)), ["ca-ES-valencia", "es", "pt-BR", "sr-Latn"])
+        finally:
+            shutil.rmtree(carpeta)
+
+    def test_la_cita_sin_espacio_tampoco_aporta_la_marca(self):
+        r = ri.resolver(">idioma=fr\n", self.DISPONIBLES, "es", config="en", todo_el_mensaje=True)
+        self.assertEqual((r["idioma"], r["origen"]), ("en", "config"))
+
+    def test_si_la_marca_no_se_puede_servir_sigue_la_configuracion(self):
+        r = ri.resolver("lang=de\n", self.DISPONIBLES, "es", config="en")
+        self.assertEqual((r["idioma"], r["origen"], codigos(r)), ("en", "config", ["no_disponible"]))
+
+    def test_una_linea_de_blancos_no_es_la_primera_no_vacia(self):
+        self.assertEqual(ri.resolver("  \t\nidioma=fr\n", self.DISPONIBLES, "es")["idioma"], "fr")
+
+    def test_la_opcion_respaldo_se_puede_repetir(self):
+        script = os.path.join(SCRIPTS, "resolver_idioma.py")
+        salida = subprocess.run([sys.executable, "-B", script, "--disponibles", "es,en,fr", "--defecto", "es",
+                                 "--respaldo", "de-CH=fr", "--respaldo", "de-AT=en"],
+                                input=b"lang=de-CH\n", stdout=subprocess.PIPE).stdout
+        self.assertEqual(json.loads(salida.decode("utf-8"))["idioma"], "fr")
+
+
 class Totalidad(unittest.TestCase):
     def test_fuzz_con_semilla_fija(self):
         azar = random.Random(20261008)

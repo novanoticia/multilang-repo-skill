@@ -234,8 +234,11 @@ def cargar(ruta, informe, idioma, nombre, permitir_bom):
             resultado[clave] = valor
         return resultado
 
+    def constante_no_valida(literal):
+        raise ValueError("«%s» no es un valor JSON" % literal)
+
     try:
-        objeto = json.loads(texto, object_pairs_hook=sin_duplicados)
+        objeto = json.loads(texto, object_pairs_hook=sin_duplicados, parse_constant=constante_no_valida)
         excesivo = demasiado_profundo(objeto)
     except ValueError as exc:
         informe.add("error", idioma, nombre, "", "json-invalido", str(exc))
@@ -620,6 +623,10 @@ def validar(directorio, referencia, modo_marcadores="llave", clave_meta="_meta",
                 informe.add("aviso", referencia, nombre_ref, clave, "metadato-huerfano",
                             "hay metadatos «@%s» pero no existe esa clave" % clave.split(".")[-1])
         invariables_ref = {c for c, m in meta_claves.items() if m.get("invariable") is True}
+        if plurales == "sufijo":
+            for b in sorted({PLURAL.match(c).group(1) for c in plano_ref if PLURAL.match(c)}):
+                if b and b + "_other" not in plano_ref:
+                    informe.add("error", referencia, nombre_ref, b, "plural-sin-other", "falta la forma «%s_other»" % b)
         firmas_ref = {}
         for clave, valor in plano_ref.items():
             revisar_clave(clave, informe, referencia, nombre_ref)
@@ -656,7 +663,7 @@ def validar(directorio, referencia, modo_marcadores="llave", clave_meta="_meta",
             meta = datos.get(clave_meta)
             experimental = isinstance(meta, dict) and meta.get("estado") == "experimental"
             comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo_marcadores,
-                            invariables | invariables_ref, plurales, experimental)
+                            invariables | invariables_ref, plurales, experimental, referencia)
     return {"directorio": directorio, "modo": modo, "referencia": referencia,
             "idiomas": sorted(catalogos), "incidencias": informe.incidencias,
             "resumen": {s: informe.contar(s) for s in ("error", "aviso", "info")}}
@@ -675,7 +682,7 @@ def revisar_meta(datos, clave_meta, informe, idioma, nombre, plano_ref, es_refer
                     "estado '%s' no es uno de: %s" % (estado, ", ".join(ESTADOS)))
     if estado == "revisado":
         revisor = meta.get("revisado_por")
-        if not (isinstance(revisor, str) and revisor.strip()) and not (isinstance(revisor, list) and revisor):
+        if not any(isinstance(r, str) and r.strip() for r in (revisor if isinstance(revisor, list) else [revisor])):
             informe.add("error", idioma, nombre, clave_meta, "revisado-sin-revisor",
                         "un catálogo 'revisado' exige 'revisado_por' con una persona identificada")
     if es_referencia and estado not in (None, "referencia"):
@@ -727,7 +734,7 @@ def nombres_de(firma, modo):
 
 
 def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo, invariables,
-                    plurales="ninguno", experimental=False):
+                    plurales="ninguno", experimental=False, referencia=""):
     ausentes = {c for c in set(plano_ref) - set(plano) if not c.endswith("[]")}
     sobrantes = {c for c in set(plano) - set(plano_ref) if not c.endswith("[]")}
     grupo = {}
@@ -788,7 +795,7 @@ def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo,
         if not valor.strip():
             informe.add("error", idioma, nombre, clave, "valor-vacio", "valor vacío")
             continue
-        if marcas_pendientes(valor, idioma) - {m.replace("(", ":") for m in MARCAS_PENDIENTE.findall(valor_ref)}:
+        if valor != valor_ref and marcas_pendientes(valor, idioma) - marcas_pendientes(valor_ref, referencia):
             informe.add("error", idioma, nombre, clave, "marca-pendiente", "contiene una marca de trabajo pendiente")
         firma, problemas = marcadores(valor, modo)
         if firma is None:

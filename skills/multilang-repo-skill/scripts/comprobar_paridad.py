@@ -30,8 +30,10 @@ Qué comprueba (error salvo que se diga lo contrario):
   tablas_difieren        número de líneas de tabla
   bloques_difieren       bloques de código: número, lenguaje y, si tienen lenguaje, su contenido sin
                          líneas de comentario y, en shell, sin el comentario del final de línea (los
-                         bloques sin lenguaje solo cuentan, su texto se traduce)
-  enlaces_difieren       destinos de enlace, sin fragmento y con las rutas relativas resueltas
+                         bloques sin lenguaje solo cuentan, su texto se traduce). «#» no abre comentario
+                         en C, C++, C#, CSS, JavaScript, Rust y otros donde es código
+  enlaces_difieren       destinos de enlace (también los definidos aparte, «[guia]: ruta»), sin fragmento y
+                         con las rutas relativas resueltas
   enlace_roto            (solo --arbol) enlace relativo de la traducción que no existe en disco
   cabecera_* / fuente_desfasada / estado_sin_revisor / nota_ia_ausente / no_utf8
   (una línea de prosa que contenga <!-- i18n:exento --> queda fuera de todas las comprobaciones de
@@ -58,6 +60,7 @@ MODULOS = ("ecosistema", "programa", "instrucciones", "híbrido", "rtl-escritura
 RE_ID = re.compile(r"(?<![\w/.\-])(?:Doc[1-9]|[RDPTCSGM][0-9]{1,2})(?!\w)")
 RE_MARCA = re.compile(r"\[(%s)\](?!\()" % "|".join(re.escape(m) for m in MODULOS))
 RE_ENLACE = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+RE_DEFINICION = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)>?(?:\s+[\"'(].*)?\s*$")     # [guia]: manual.md "Título"
 RE_APERTURA = re.compile(r"^ {0,3}(`{3,})(.*)$")
 RE_ENCABEZADO = re.compile(r"^(#{1,6})\s+\S")
 RE_CABECERA = re.compile(
@@ -68,6 +71,10 @@ RE_CODIGO_EN_LINEA = re.compile(r"`[^`]*`")
 LENGUAJES_DE_PROSA = ("text", "txt", "markdown", "md")
 MARCA_EXENTA = "<!-- i18n:exento -->"
 LENGUAJES_DE_SHELL = ("bash", "sh", "shell", "zsh", "console")
+# Lenguajes donde una línea que empieza por «#» es código (directiva, selector, atributo) y no un comentario.
+ALMOHADILLA_ES_CODIGO = ("c", "h", "cpp", "c++", "cc", "hpp", "objc", "objective-c", "cs", "csharp", "css", "scss", "less",
+                         "js", "javascript", "jsx", "ts", "typescript", "tsx", "java", "kotlin", "swift", "rust", "rs",
+                         "html", "xml")
 MAX_EJEMPLOS = 5
 
 
@@ -105,9 +112,9 @@ def separar(texto):
     return prosa, bloques
 
 
-def es_comentario(linea):
+def es_comentario(linea, lenguaje=""):
     corta = linea.strip()
-    return corta.startswith(("#", "//", "<!--"))
+    return corta.startswith(("//", "<!--") if lenguaje in ALMOHADILLA_ES_CODIGO else ("#", "//", "<!--"))
 
 
 def quitar_comentario_final(linea):
@@ -130,7 +137,7 @@ def contenido_comparable(info, lineas):
         return None
     if lenguaje in LENGUAJES_DE_SHELL:
         lineas = [quitar_comentario_final(l) for l in lineas]
-    return tuple(l.rstrip() for l in lineas if l.strip() and not es_comentario(l))
+    return tuple(l.rstrip() for l in lineas if l.strip() and not es_comentario(l, lenguaje))
 
 
 def regex_espanol(tolera=""):
@@ -144,7 +151,7 @@ def regex_espanol(tolera=""):
 def analizar(texto, tolera=""):
     prosa, bloques = separar(texto)
     prosa = [(n, l) for n, l in prosa if MARCA_EXENTA not in l]
-    sin_destinos = [(n, RE_ENLACE.sub("](#)", l)) for n, l in prosa]
+    sin_destinos = [(n, RE_ENLACE.sub("](#)", l)) for n, l in prosa if not RE_DEFINICION.match(l)]
     juntas = "\n".join(l for _, l in sin_destinos)
     return {
         "ids": Counter(RE_ID.findall(juntas)),
@@ -153,16 +160,16 @@ def analizar(texto, tolera=""):
         "tablas": sum(1 for _, l in prosa if l.lstrip().startswith("|")),
         "bloques": [(info.split()[0].lower() if info.split() else "", contenido_comparable(info, lineas))
                     for info, lineas in bloques],
-        "enlaces": [m for _, l in prosa for m in RE_ENLACE.findall(l)],
+        "enlaces": [m for _, l in prosa for m in RE_ENLACE.findall(l) + RE_DEFINICION.findall(l)],
         "sin_traducir": [n for n, l in sin_destinos
                          if regex_espanol(tolera).search(RE_MARCA.sub("", RE_CODIGO_EN_LINEA.sub("", l)))],
     }
 
 
 def normalizar_enlace(destino, directorio, raiz_es, raiz_trad):
-    if re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", destino):
-        return destino
     ruta = destino.split("#", 1)[0]
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", ruta):
+        return ruta
     if ruta == "":
         return "#"
     try:

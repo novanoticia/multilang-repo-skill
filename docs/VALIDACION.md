@@ -211,3 +211,24 @@ de este documento no se modifican: valen para sus versiones.
 
 - Límites: las roturas las diseñó quien escribió el cambio; las subcarpetas se señalan, pero no se validan; el uso del
   validador corregido en un proyecto real queda `pendiente`.
+
+## Adenda sin publicar (2026-12-31): cinco fallos del validador y revisión de un adversario
+
+Cambios posteriores a la 9.2.1, sin versión nueva. Los resultados anteriores de este documento no se modifican.
+
+| Comprobación | Resultado | Nivel |
+|---|---|---|
+| Pruebas de los scripts | 201 superadas (158 anteriores más 43 nuevas) con Python 3.8.20 y 3.14.8 | `local` |
+| Cinco fallos de `validar_catalogos.py` con `--estricto` | Reproducidos con el script anterior y corregidos: `TODO` como palabra en es, pt y gl; categorías CLDR ausentes; atributos HTML; invisibles fuera de sitio; y claves con punto que se confunden con anidadas | `local` |
+| Tabla de plurales | 72 códigos de idioma, idénticos a [CLDR 49.1](https://github.com/unicode-org/cldr/blob/release-49-1/common/supplemental/plurals.xml). Falta `vi` a propósito: CLDR 49 le añadió `one` y los entornos con CLDR 48 no la usan | `local` |
+| Efecto en i18next 27.2.17 | Reproducido: sin `many`, el ruso muestra «5 файла»; sin `one`, el inglés muestra «1 files»; una clave plana con punto se encuentra igual | `local` |
+| Catálogos de tres proyectos públicos con i18next (LibreChat `1587bdc`, memos `2f20b8d`, outline `910cc5c`) | 38 avisos nuevos, todos `plural-incompleto` y todos en LibreChat; ningún error nuevo. De 20 revisados, las categorías faltan en los 20; en 3 la forma que se muestra en su lugar también es correcta | `local` |
+| Casos de un adversario de otra familia de modelos, sin acceso a las pruebas | 10 entregados, 10 reproducidos y 10 corregidos: 4 de `validar_catalogos.py`, 3 de `comprobar_paridad.py`, 2 de `verificar_adiciones.py` y 1 de `resolver_idioma.py` | `local` |
+| 16 mutantes del mismo adversario, cuatro por script | **4 de 16 detectados** con las pruebas que había al recibirlos (182); 16 de 16 tras añadir una prueba por superviviente. Tres se trasladaron a la línea equivalente porque la corrección de un caso la había cambiado | `local` |
+| Roturas propias del código nuevo | 38 de 38 detectadas al final. Dos sobrevivieron antes: una mostró una condición redundante, que se quitó, y otra pidió una prueba | `local` |
+
+- El recuento de 4 de 16 corrige la impresión que dejaba el «32 de 32» de la sección 3: aquellos mutantes los diseñó quien
+  escribió las pruebas. El 16 de 16 final no mide la calidad de las pruebas, porque se escribieron viendo los mutantes.
+- Límites: los tres proyectos no contienen atributos HTML, `TODO` ni selectores de variación, así que no dicen nada de los
+  falsos avisos de esas reglas; sí contienen más de 2 000 ZWNJ, sin ningún aviso nuevo. Los plurales ordinales, los
+  idiomas fuera de la tabla y las categorías del catálogo de referencia (salvo `other`) no se comprueban.

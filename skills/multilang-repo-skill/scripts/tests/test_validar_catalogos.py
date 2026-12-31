@@ -358,8 +358,10 @@ class PruebasMarcaPendientePorIdioma(Base):
                 self.assertTrue(self.marcados("es", "Seleccionar", "en", texto))
 
     def test_una_palabra_corriente_en_la_referencia_no_tapa_la_marca(self):
-        self.assertTrue(self.marcados("es", "SELECCIONAR TODO", "en", "TODO: translate"))
-        self.assertFalse(self.marcados("es", "Lista TODO", "en", "TODO list"))
+        for texto in ("TODO: translate", "TODO", "FIXME"):
+            with self.subTest(texto=texto):
+                self.assertTrue(self.marcados("es", "SELECCIONAR TODO", "en", texto))
+        self.assertFalse(self.marcados("es", "TODO", "en", "TODO"))        # sin traducir: ya es identico-a-referencia
         self.assertFalse(self.marcados("en", "TODO: write", "es", "TODO: escribir"))
 
 
@@ -528,6 +530,42 @@ class PruebasClavesConPunto(Base):
                 self.assertEqual(self.hallados({"a": {"b": "Hola"}}, doble, modo), [("aviso", "clave-ambigua", "en", "a.b")])
         self.assertEqual(self.hallados({"a.b": "Hola", "a": {"b": "Adiós"}}, {"a": {"b": "Bye"}}),
                          [("aviso", "clave-ambigua", "es", "a.b")])
+
+
+class PruebasHalladasPorElAdversario(Base):
+    """Casos y mutantes que diseñó un revisor ajeno a este código (docs/VALIDACION.md)."""
+
+    def test_nan_e_infinito_no_son_json(self):
+        self.escribir("es.json", {"a": "Hola"})
+        for literal in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(literal=literal):
+                self.escribir("en.json", None, crudo=('{"a": "Hello", "_meta": {"x": %s}}\n' % literal).encode("utf-8"))
+                self.assertEqual(self.codigos(self.validar(), "error"), ["json-invalido"])
+
+    def test_revisor_en_blanco_no_identifica_a_nadie(self):
+        self.escribir("es.json", {"a": "Hola"})
+        for revisor, esperado in ((["", "  "], ["revisado-sin-revisor"]), ([None], ["revisado-sin-revisor"]),
+                                  ("  ", ["revisado-sin-revisor"]), (["", "Ana"], [])):
+            with self.subTest(revisor=revisor):
+                self.escribir("en.json", {"_meta": {"estado": "revisado", "revisado_por": revisor}, "a": "Hello"})
+                self.assertEqual(self.codigos(self.validar(), "error"), esperado)
+
+    def test_other_tambien_es_obligatoria_en_la_referencia(self):
+        self.escribir("es.json", {"f_one": "Un fichero"})
+        self.escribir("en.json", {"f_one": "One file", "f_other": "Files"})
+        r = vc.validar(self.dir, "es", "doble-llave", plurales="sufijo")
+        self.assertEqual(self.codigos(r, "error", "es"), ["plural-sin-other"])
+
+    def test_booleano_por_entero_es_otro_tipo(self):
+        self.escribir("es.json", {"a": 1})
+        self.escribir("en.json", {"a": True})
+        self.assertEqual(self.codigos(self.validar(), "error"), ["tipo-distinto"])
+
+    def test_other_conserva_todos_los_marcadores(self):
+        self.escribir("es.json", {"f_one": "Uno de {{autor}}", "f_other": "{{count}} de {{autor}}"})
+        self.escribir("en.json", {"f_one": "One by {{autor}}", "f_other": "{{count}} books"})
+        r = vc.validar(self.dir, "es", "doble-llave", plurales="sufijo")
+        self.assertEqual(self.codigos(r, "error"), ["marcadores-distintos"])
 
 
 class PruebasLineaDeOrdenes(Base):
