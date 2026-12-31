@@ -30,7 +30,8 @@ coherencia del estado del catálogo (un idioma "revisado" exige revisor).
 Opciones para i18next: --marcadores doble-llave y --plurales sufijo (clave_one, clave_other…: cada idioma
 puede usar sus propias categorías CLDR; «other» es obligatoria y ninguna forma puede inventar marcadores). Avisa de las
 categorías cardinales que faltan en cada traducción según una tabla de CLDR 49.1; en ca, es, fr, gl, it y pt la falta de
-«many» es informativa (millones exactos). Los ordinales y los idiomas fuera de la tabla quedan «sin comprobar».
+«many» es informativa (millones exactos). Si la frase vale para cualquier cantidad («Archivos: {{count}}»), repite el mismo
+texto en las categorías que faltan y el aviso desaparece. Los ordinales y los idiomas fuera de la tabla quedan «sin comprobar».
 Metadatos por clave: "@clave": {"contexto": …, "riesgo": …, "invariable": true} en la referencia (estilo ARB).
 Un idioma con _meta.estado = "experimental" puede estar incompleto: las claves que faltan dan un aviso de
 cobertura parcial, no un error. --idiomas limita la validación a una lista explícita.
@@ -97,7 +98,8 @@ PROFUNDIDAD_MAXIMA = 100
 URL = re.compile(r"(?:https?://|www\.)[^\s<>\"'`)\]]+|[\w.+-]+@[\w-]+\.[\w.-]+")
 ETIQUETA_HTML = re.compile(r"</?([A-Za-z][A-Za-z0-9-]*)\b[^<>]*>")
 NOMBRE_ETIQUETA = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>])")
-ATRIBUTO = re.compile(r"[\s/]*([^\s/>=][^\s/>=]*)(?:\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"'][^\s>]*))?")
+CIERRE_ETIQUETA = re.compile(r"[\s/]*>")
+ATRIBUTO = re.compile(r"[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"'][^\s>]*))?")
 # Atributos cuyo valor se traduce o depende del idioma, y atributos que contienen un destino.
 ATRIBUTOS_TRADUCIBLES = {"title", "alt", "aria-label", "aria-description", "aria-placeholder", "aria-roledescription",
                          "aria-valuetext", "placeholder", "label", "lang", "hreflang", "dir"}
@@ -388,10 +390,15 @@ def es_ideograma(caracter):
             or 0xF900 <= punto <= 0xFAFF)
 
 
-def atributos_html(texto):
-    """Devuelve {(etiqueta, atributo, valor)}. Recorre cada etiqueta como un navegador, comillas incluidas."""
-    atributos = set()
-    for apertura in NOMBRE_ETIQUETA.finditer(texto):
+def recorrer_html(texto):
+    """Devuelve ({(etiqueta, atributo, valor)}, texto sin esos atributos). Lee las etiquetas como un navegador: lo que va
+    dentro de un valor no abre otra etiqueta. Cada búsqueda sigue donde acabó la anterior: el tiempo es lineal."""
+    atributos, trozos, fin = set(), [], 0
+    while True:
+        apertura = NOMBRE_ETIQUETA.search(texto, fin)
+        if apertura is None:
+            return atributos, "".join(trozos) + texto[fin:]
+        trozos.append(texto[fin:apertura.end()])
         propios, fin = [], apertura.end()
         while True:
             hallado = ATRIBUTO.match(texto, fin)
@@ -402,10 +409,9 @@ def atributos_html(texto):
             if valor[:1] in ("'", '"'):
                 valor = valor[1:-1]
             propios.append((apertura.group(1).lower(), hallado.group(1).lower(), html.unescape(valor)))
-        cerrada = re.compile(r"[\s/]*>").match(texto, fin)
-        if cerrada or any(valor for _, _, valor in propios):     # «a <b entonces» es texto, no una etiqueta
+        # Sin cierre ni valores, como en «a <b entonces», es texto y no una etiqueta.
+        if CIERRE_ETIQUETA.match(texto, fin) or any(valor for _, _, valor in propios):
             atributos.update(propios)
-    return atributos
 
 
 def es_ruta_relativa(destino):
@@ -416,7 +422,7 @@ def es_ruta_relativa(destino):
 
 def revisar_atributos(valor, valor_ref):
     """Compara los atributos HTML. Devuelve una lista de (severidad, codigo, mensaje)."""
-    actuales, previos = atributos_html(valor), atributos_html(valor_ref)
+    actuales, previos = recorrer_html(valor)[0], recorrer_html(valor_ref)[0]
     nuevos = {a for a in actuales - previos if a[1] not in ATRIBUTOS_TRADUCIBLES}
     perdidos = {a for a in previos - actuales if a[1] not in ATRIBUTOS_TRADUCIBLES}
     urls_ref = set(URL.findall(valor_ref))
@@ -828,7 +834,7 @@ def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo,
         if nuevas:
             informe.add("aviso", idioma, nombre, clave, "url-nueva",
                         "URL o correos que no están en la referencia: %s" % ", ".join(nuevas))
-        etiquetas, etiquetas_ref = sorted(ETIQUETA_HTML.findall(valor)), sorted(ETIQUETA_HTML.findall(valor_ref))
+        etiquetas, etiquetas_ref = (sorted(ETIQUETA_HTML.findall(recorrer_html(t)[1])) for t in (valor, valor_ref))
         if etiquetas != etiquetas_ref:
             informe.add("aviso", idioma, nombre, clave, "etiquetas-html-distintas",
                         "etiquetas %s; en la referencia %s" % (etiquetas, etiquetas_ref))

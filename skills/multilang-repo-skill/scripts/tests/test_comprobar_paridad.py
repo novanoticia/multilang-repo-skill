@@ -219,6 +219,14 @@ class PruebasHalladasPorElAdversario(unittest.TestCase):
                                        '[Handbook][g]\n\n[g]: https://x.org/a#use "Guide"\n'), [])
         self.assertEqual(self.hallados("Nota[^1].\n\n[^1]: Texto.\n", "Note[^1].\n\n[^1]: Words.\n"), [])
 
+    def test_enlace_por_referencia_relativo_entre_raices_distintas(self):
+        def comparar(es, trad):
+            es = es.encode("utf-8")
+            return codigos(cp.comparar(es, en(trad, es), "/r/references", "/r/i18n/en/references", "/r", "/r/i18n/en"))
+        es = "[Núcleo][n]\n\n[n]: ../SKILL.md\n"
+        self.assertEqual(comparar(es, "[Core][n]\n\n[n]: ../SKILL.md\n"), [])
+        self.assertEqual(comparar(es, "[Core][n]\n\n[n]: ../../SKILL.md\n"), ["enlaces_difieren"])
+
     def test_fragmento_de_un_enlace_absoluto(self):
         self.assertEqual(self.hallados("[L](https://x.org/a#libro)\n", "[B](https://x.org/a#book)\n"), [])
         self.assertEqual(self.hallados("[L](https://x.org/a#libro)\n", "[B](https://x.org/b#libro)\n"), ["enlaces_difieren"])

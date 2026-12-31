@@ -394,6 +394,10 @@ class PruebasCategoriasPlurales(Base):
             with self.subTest(idioma=idioma):
                 self.assertEqual(self.plurales(idioma, {"f_" + c: "{{count}} x" for c in formas}), [])
 
+    def test_repetir_el_texto_en_las_categorias_que_faltan_quita_el_aviso(self):
+        frase = "Чатов в работе: {{count}}"
+        self.assertEqual(self.plurales("ru", {"f_" + c: frase for c in ("one", "few", "many", "other")}), [])
+
     def test_sin_many_en_romances_es_un_solo_informativo_por_fichero(self):
         for idioma in ("fr", "it", "pt-BR", "ca", "gl"):
             with self.subTest(idioma=idioma):
@@ -469,6 +473,15 @@ class PruebasAtributosHtml(Base):
     def test_url_absoluta_nueva_avisa_una_sola_vez(self):
         self.assertEqual(self.hallados('<a href="https://a.example/es">Pulsa</a>', '<a href="https://a.example/en">Click</a>'),
                          [("aviso", "url-nueva")])
+
+    def test_una_etiqueta_dentro_de_un_title_es_texto(self):
+        ref = 'Usa <a href="/x">c</a>'
+        self.assertEqual(self.hallados(ref, 'Use <a href="/x" title="see <b onclick=1>">c</a>'), [])
+        # Lo que sigue a esa etiqueta se sigue mirando.
+        self.assertIn(self.AVISO[0], self.hallados(ref, 'Use <a href="/x" title="see <b>">c</a><i onclick="x()">'))
+
+    def test_un_igual_suelto_no_oculta_los_atributos_siguientes(self):
+        self.assertEqual(self.hallados("<b>Pulsa</b>", "<b =x onclick=alert(1)>Click</b>"), self.AVISO)
 
     def test_un_menor_que_en_el_texto_no_es_una_etiqueta(self):
         self.assertEqual(self.hallados("si a <b entonces para", "if a <b then stop"), [])
