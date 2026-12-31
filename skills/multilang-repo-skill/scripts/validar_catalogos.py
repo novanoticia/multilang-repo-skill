@@ -20,9 +20,9 @@ Comprueba, por idioma y clave: claves ausentes o sobrantes; JSON inválido y cla
 longitud de listas; claves con punto que se confunden con una anidada; valores vacíos y marcas TODO/FIXME/TBD (en es,
 pt y gl, donde «todo» es una palabra corriente, solo «TODO:» y «TODO(»); marcadores de interpolación (mismo conjunto, solo
 con nombre); fragmentos entre comillas invertidas idénticos (contratos); URL, correos o etiquetas HTML que
-aparecen solo en la traducción; atributos HTML nuevos, cambiados o perdidos (traducir title, alt o aria-label no avisa;
-cambiar una ruta relativa por otra es informativo); textos idénticos a la referencia no declarados invariables; longitudes
-atípicas; forma del fichero (UTF-8, BOM, salto final, NFC en traducciones); caracteres Unicode de control,
+aparecen solo en la traducción; atributos HTML nuevos, cambiados o perdidos (traducir title, alt o aria-label no avisa,
+pero quitarlos o vaciarlos sí; cambiar una ruta relativa por otra es informativo); textos idénticos a la referencia no
+declarados invariables; longitudes atípicas; forma del fichero (UTF-8, BOM, salto final, NFC en traducciones); caracteres Unicode de control,
 invisibles, bidireccionales y de etiqueta (ZWNJ, ZWJ y selectores de variación solo avisan fuera de las escrituras y los
 emoji que los usan); claves con caracteres invisibles o escrituras mezcladas; y la
 coherencia del estado del catálogo (un idioma "revisado" exige revisor).
@@ -57,6 +57,7 @@ import re
 import string
 import sys
 import unicodedata
+from collections import Counter
 
 ESTADOS = ("referencia", "borrador-ia", "experimental", "revisado")
 ETIQUETA_IDIOMA = re.compile(r"^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$")
@@ -100,9 +101,10 @@ ETIQUETA_HTML = re.compile(r"</?([A-Za-z][A-Za-z0-9-]*)\b[^<>]*>")
 NOMBRE_ETIQUETA = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>])")
 CIERRE_ETIQUETA = re.compile(r"[\s/]*>")
 ATRIBUTO = re.compile(r"[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"'][^\s>]*))?")
-# Atributos cuyo valor se traduce o depende del idioma, y atributos que contienen un destino.
-ATRIBUTOS_TRADUCIBLES = {"title", "alt", "aria-label", "aria-description", "aria-placeholder", "aria-roledescription",
-                         "aria-valuetext", "placeholder", "label", "lang", "hreflang", "dir"}
+# Atributos cuyo valor se traduce, los que además dependen del idioma y los que contienen un destino.
+ATRIBUTOS_DE_TEXTO = {"title", "alt", "aria-label", "aria-description", "aria-placeholder", "aria-roledescription",
+                      "aria-valuetext", "placeholder", "label"}
+ATRIBUTOS_TRADUCIBLES = ATRIBUTOS_DE_TEXTO | {"lang", "hreflang", "dir"}
 ATRIBUTOS_DESTINO = {"href", "src", "action", "formaction", "poster", "cite", "data", "xlink:href"}
 CODIGO = re.compile(r"(`+)(.+?)(?<!`)\1(?!`)", re.S)
 DOBLE_LLAVE = re.compile(r"\{\{(.*?)\}\}", re.S)
@@ -391,9 +393,9 @@ def es_ideograma(caracter):
 
 
 def recorrer_html(texto):
-    """Devuelve ({(etiqueta, atributo, valor)}, texto sin esos atributos). Lee las etiquetas como un navegador: lo que va
+    """Devuelve ([(etiqueta, atributo, valor)], texto sin esos atributos). Lee las etiquetas como un navegador: lo que va
     dentro de un valor no abre otra etiqueta. Cada búsqueda sigue donde acabó la anterior: el tiempo es lineal."""
-    atributos, trozos, fin = set(), [], 0
+    atributos, trozos, fin = [], [], 0
     while True:
         apertura = NOMBRE_ETIQUETA.search(texto, fin)
         if apertura is None:
@@ -411,7 +413,7 @@ def recorrer_html(texto):
             propios.append((apertura.group(1).lower(), hallado.group(1).lower(), html.unescape(valor)))
         # Sin cierre ni valores, como en «a <b entonces», es texto y no una etiqueta.
         if CIERRE_ETIQUETA.match(texto, fin) or any(valor for _, _, valor in propios):
-            atributos.update(propios)
+            atributos.extend(propios)
 
 
 def es_ruta_relativa(destino):
@@ -420,18 +422,29 @@ def es_ruta_relativa(destino):
     return not limpio.startswith("//") and not re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", limpio)
 
 
+def textos_de(atributos):
+    """Cuántos atributos de texto hay de cada clase y cuántos no están vacíos. No mira el texto: se traduce."""
+    textos = [(etiqueta, nombre, valor.strip()) for etiqueta, nombre, valor in atributos if nombre in ATRIBUTOS_DE_TEXTO]
+    return Counter((e, n, "presente") for e, n, _ in textos) + Counter((e, n, "con texto") for e, n, v in textos if v)
+
+
+def urls_de(texto):
+    return {u.rstrip(".,;:!?") for u in URL.findall(texto)}
+
+
 def revisar_atributos(valor, valor_ref):
     """Compara los atributos HTML. Devuelve una lista de (severidad, codigo, mensaje)."""
-    actuales, previos = recorrer_html(valor)[0], recorrer_html(valor_ref)[0]
-    nuevos = {a for a in actuales - previos if a[1] not in ATRIBUTOS_TRADUCIBLES}
-    perdidos = {a for a in previos - actuales if a[1] not in ATRIBUTOS_TRADUCIBLES}
-    urls_ref = set(URL.findall(valor_ref))
+    lista, lista_ref = recorrer_html(valor)[0], recorrer_html(valor_ref)[0]
+    nuevos = {a for a in set(lista) - set(lista_ref) if a[1] not in ATRIBUTOS_TRADUCIBLES}
+    perdidos = {a for a in set(lista_ref) - set(lista) if a[1] not in ATRIBUTOS_TRADUCIBLES}
+    ya_avisadas = {html.unescape(u) for u in urls_de(valor) - urls_de(valor_ref)}     # las que señala «url-nueva»
     rutas, avisos = [], []
     for atributo in sorted(nuevos):
         etiqueta, nombre, destino = atributo
         pareja = [p for p in sorted(perdidos) if p[:2] == atributo[:2]]
-        if nombre in ATRIBUTOS_DESTINO and re.match(r"(?:https?://|mailto:)", destino) and set(URL.findall(destino)) - urls_ref:
-            perdidos -= set(pareja[:1])                # ya lo señala «url-nueva»
+        if (nombre in ATRIBUTOS_DESTINO and re.match(r"(?:https?://|mailto:)", destino)
+                and urls_de(destino) and urls_de(destino) <= ya_avisadas):
+            perdidos -= set(pareja[:1])
         elif (nombre in ATRIBUTOS_DESTINO and pareja and es_ruta_relativa(destino)
               and all(es_ruta_relativa(p[2]) for p in pareja)):
             perdidos.discard(pareja[0])
@@ -440,9 +453,10 @@ def revisar_atributos(valor, valor_ref):
             avisos.append("<%s %s=%r>" % (etiqueta, nombre, destino))
     resultado = []
     faltan = ["<%s %s=%r>" % p for p in sorted(perdidos) if p[:2] not in {n[:2] for n in nuevos}]
+    faltan += ["<%s %s>" % p for p in sorted({t[:2] for t in textos_de(lista_ref) - textos_de(lista)})]
     if avisos or faltan:
-        resultado.append(("aviso", "atributos-html-distintos", "atributos que no están en la referencia: %s; que faltan: %s"
-                          % (", ".join(avisos) or "ninguno", ", ".join(faltan) or "ninguno")))
+        resultado.append(("aviso", "atributos-html-distintos",
+                          "atributos que no están en la referencia: %s; que faltan o quedan vacíos: %s" % (", ".join(avisos) or "ninguno", ", ".join(faltan) or "ninguno")))
     if rutas:
         resultado.append(("info", "ruta-relativa-distinta", "rutas relativas cambiadas: %s" % ", ".join(rutas)))
     return resultado
@@ -829,8 +843,7 @@ def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo,
             informe.add("error", idioma, nombre, clave, "codigo-distinto",
                         "lo que va entre comillas invertidas es contrato y debe coincidir: %s frente a %s"
                         % (codigo, codigo_ref))
-        nuevas = sorted(set(u.rstrip(".,;:!?") for u in URL.findall(valor))
-                        - set(u.rstrip(".,;:!?") for u in URL.findall(valor_ref)))
+        nuevas = sorted(urls_de(valor) - urls_de(valor_ref))
         if nuevas:
             informe.add("aviso", idioma, nombre, clave, "url-nueva",
                         "URL o correos que no están en la referencia: %s" % ", ".join(nuevas))

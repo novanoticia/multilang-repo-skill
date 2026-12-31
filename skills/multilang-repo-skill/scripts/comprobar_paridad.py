@@ -148,10 +148,18 @@ def regex_espanol(tolera=""):
     return re.compile("[" + re.escape(letras) + "]")
 
 
+def sin_destino(linea):
+    """La línea sin destinos de enlace. En una definición, «[guia]: ruta "Título"», el resto es texto y se compara."""
+    definicion = RE_DEFINICION.match(linea)
+    if definicion:
+        return linea[:definicion.start(1)] + "#" + linea[definicion.end(1):]
+    return RE_ENLACE.sub("](#)", linea)
+
+
 def analizar(texto, tolera=""):
     prosa, bloques = separar(texto)
     prosa = [(n, l) for n, l in prosa if MARCA_EXENTA not in l]
-    sin_destinos = [(n, RE_ENLACE.sub("](#)", l)) for n, l in prosa if not RE_DEFINICION.match(l)]
+    sin_destinos = [(n, sin_destino(l)) for n, l in prosa]
     juntas = "\n".join(l for _, l in sin_destinos)
     return {
         "ids": Counter(RE_ID.findall(juntas)),

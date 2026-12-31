@@ -474,6 +474,35 @@ class PruebasAtributosHtml(Base):
         self.assertEqual(self.hallados('<a href="https://a.example/es">Pulsa</a>', '<a href="https://a.example/en">Click</a>'),
                          [("aviso", "url-nueva")])
 
+    def test_url_absoluta_que_el_otro_aviso_no_ve(self):
+        ref = '<a href="/ayuda">Pulsa</a>'
+        for destino in ("https&#58;//otro.example", "https:&#x2f;/otro.example", "&#104;ttps://otro.example", "mailto:x&#64;otro.example"):
+            with self.subTest(destino=destino):
+                self.assertEqual(self.hallados(ref, '<a href="%s">Click</a>' % destino), self.AVISO)
+        # Que «url-nueva» vea otra URL dentro del destino no basta.
+        self.assertIn(self.AVISO[0], self.hallados(ref, '<a href="https&#58;//otro.example/)https://b.example">Click</a>'))
+        # Un punto final distingue las dos lecturas de la misma URL.
+        self.assertEqual(self.hallados('Ve a https://a.example. ' + ref, 'Go to https://a.example. <a href="https://a.example">Click</a>'),
+                         self.AVISO)
+        # Una URL con «&amp;» ya la señala «url-nueva»: un solo aviso.
+        self.assertEqual(self.hallados(ref, '<a href="https://otro.example/?a=1&amp;b=2">Click</a>'), [("aviso", "url-nueva")])
+
+    def test_quitar_o_vaciar_un_texto_accesible(self):
+        ref = '<img src="a.png" alt="Un gato"> <img src="b.png" alt="Un perro"> <button aria-label="Cerrar">x</button>'
+        base = '<img src="a.png" alt="%s"> <img src="b.png"%s> <button%s>x</button>'
+        self.assertEqual(self.hallados(ref, base % ("A cat", ' alt="A dog"', ' aria-label="Close"')), [])
+        # Dos textos distintos pueden coincidir al traducirlos.
+        self.assertEqual(self.hallados(ref, base % ("A pet", ' alt="A pet"', ' aria-label="Close"')), [])
+        for alt, etiqueta in (("", ' aria-label="Close"'), (' alt=""', ' aria-label="Close"'),
+                              (' alt=" "', ' aria-label="Close"'), (' alt="A dog"', "")):
+            with self.subTest(alt=alt, etiqueta=etiqueta):
+                self.assertEqual(self.hallados(ref, base % ("A cat", alt, etiqueta)), self.AVISO)
+        # Sin «alt», un lector de pantalla puede leer el nombre del fichero: el vacío de la referencia también se conserva.
+        self.assertEqual(self.hallados('Hola <img src="a.png" alt="">', 'Hello <img src="a.png">'), self.AVISO)
+
+    def test_quitar_un_atributo_de_idioma_no_avisa(self):
+        self.assertEqual(self.hallados('Usa <i lang="en" dir="ltr">software</i> libre', "Use free <i>software</i>"), [])
+
     def test_una_etiqueta_dentro_de_un_title_es_texto(self):
         ref = 'Usa <a href="/x">c</a>'
         self.assertEqual(self.hallados(ref, 'Use <a href="/x" title="see <b onclick=1>">c</a>'), [])
