@@ -201,6 +201,8 @@ def descubrir_catalogos(directorio):
         ruta = os.path.join(directorio, entrada)
         if entrada.startswith(".") or not (entrada.endswith(".json") or os.path.isdir(ruta)):
             continue
+        if "." in re.sub(r"\.(?:utf-?8|iso[-_]?8859[-_]?\d+)(?=@|$)", "", nombre, flags=re.IGNORECASE):
+            continue                                             # fr.backup.json es una copia; pt_BR.UTF-8/, un idioma
         etiqueta, problema = normalizar(nombre)
         if etiqueta and not problema:
             encontrados.append(etiqueta)

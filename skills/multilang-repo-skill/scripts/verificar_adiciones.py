@@ -106,7 +106,7 @@ def cargar_reemplazos(ruta):
 
 def fin_frontmatter(lineas):
     """Índice de la línea que cierra el frontmatter YAML, o -1 si no hay frontmatter."""
-    if not lineas or lineas[0][0] != "---":
+    if not lineas or lineas[0][0] not in ("---", "\ufeff---"):
         return -1
     for indice in range(1, len(lineas)):
         if lineas[indice][0] in ("---", "..."):
@@ -184,7 +184,27 @@ def describir(linea):
     return repr(contenido + final)
 
 
+def cumple(entrada, original, nueva):
+    """True si la línea nueva es la que aprueba la entrada, con el mismo final de línea."""
+    if nueva[1] != original[1]:
+        return False
+    if "texto" in entrada:
+        return nueva[0] == entrada["texto"]
+    return (entrada.get("_regex") or re.compile(entrada["patron"])).fullmatch(nueva[0]) is not None
+
+
+def todo_aprobado(original, reducidas, aprobados):
+    """True si aplicar todos los reemplazos por su número de línea da el resultado. No depende de cómo alinee
+    difflib las líneas repetidas."""
+    quedan = [(n, linea) for n, linea in enumerate(original, 1) if not aprobados.get(n, {}).get("eliminar")]
+    return (max(aprobados, default=0) <= len(original) and len(quedan) == len(reducidas)
+            and all(cumple(aprobados[n], linea, nueva) if n in aprobados else linea == nueva
+                    for (n, linea), nueva in zip(quedan, reducidas)))
+
+
 def comparar(original, reducidas, mapa, aprobados):
+    if todo_aprobado(original, reducidas, aprobados):
+        return []
     incidencias, aplicados = [], set()
     comparador = difflib.SequenceMatcher(a=original, b=reducidas, autojunk=False)
     for etiqueta, i1, i2, j1, j2 in comparador.get_opcodes():
@@ -198,17 +218,7 @@ def comparar(original, reducidas, mapa, aprobados):
             if len(esperadas) != len(nuevas):
                 cubierto = False
             else:
-                for numero, nueva in zip(esperadas, nuevas):
-                    entrada = aprobados[numero]
-                    final_ok = nueva[1] == original[numero - 1][1]
-                    if "texto" in entrada:
-                        texto_ok = nueva[0] == entrada["texto"]
-                    else:
-                        regex = entrada.get("_regex") or re.compile(entrada["patron"])
-                        texto_ok = regex.fullmatch(nueva[0]) is not None
-                    if not (final_ok and texto_ok):
-                        cubierto = False
-                        break
+                cubierto = all(cumple(aprobados[n], original[n - 1], nueva) for n, nueva in zip(esperadas, nuevas))
         if cubierto:
             aplicados.update(lineas_orig)
             continue

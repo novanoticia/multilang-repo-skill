@@ -1,4 +1,4 @@
-<!-- i18n fuente-sha256=13d052287901 estado=borrador-ia -->
+<!-- i18n fuente-sha256=8f3aab24adc1 estado=borrador-ia -->
 
 # AGENTS.md
 
@@ -36,7 +36,7 @@ Run the tests with nothing piped after them, so that the exit code is `unittest`
 cd skills/multilang-repo-skill/scripts && python3 -B -m unittest discover -s tests
 ```
 
-Today there are **158 tests** and all of them pass. If you see fewer, one is not being discovered.
+Today there are **206 tests** and all of them pass. If you see fewer, one is not being discovered.
 
 The rules of this document that need no human judgment (identifiers, versions, limits, figures) are checked separately,
 from the root:

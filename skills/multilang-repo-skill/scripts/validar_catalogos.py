@@ -17,15 +17,21 @@ Descubrimiento (añadir un idioma = soltar un fichero):
   Si la referencia no contiene ningún catálogo, es un error de uso.
 
 Comprueba, por idioma y clave: claves ausentes o sobrantes; JSON inválido y claves duplicadas; tipos y
-longitud de listas; valores vacíos y marcas TODO/FIXME; marcadores de interpolación (mismo conjunto, solo
+longitud de listas; claves con punto que se confunden con una anidada; valores vacíos y marcas TODO/FIXME/TBD (en es,
+pt y gl, donde «todo» es una palabra corriente, solo «TODO:» y «TODO(»); marcadores de interpolación (mismo conjunto, solo
 con nombre); fragmentos entre comillas invertidas idénticos (contratos); URL, correos o etiquetas HTML que
-aparecen solo en la traducción; textos idénticos a la referencia no declarados invariables; longitudes
+aparecen solo en la traducción; atributos HTML nuevos, cambiados o perdidos (traducir title, alt o aria-label no avisa;
+cambiar una ruta relativa por otra es informativo); textos idénticos a la referencia no declarados invariables; longitudes
 atípicas; forma del fichero (UTF-8, BOM, salto final, NFC en traducciones); caracteres Unicode de control,
-invisibles, bidireccionales y de etiqueta; claves con caracteres invisibles o escrituras mezcladas; y la
+invisibles, bidireccionales y de etiqueta (ZWNJ, ZWJ y selectores de variación solo avisan fuera de las escrituras y los
+emoji que los usan); claves con caracteres invisibles o escrituras mezcladas; y la
 coherencia del estado del catálogo (un idioma "revisado" exige revisor).
 
 Opciones para i18next: --marcadores doble-llave y --plurales sufijo (clave_one, clave_other…: cada idioma
-puede usar sus propias categorías CLDR; «other» es obligatoria y ninguna forma puede inventar marcadores).
+puede usar sus propias categorías CLDR; «other» es obligatoria y ninguna forma puede inventar marcadores). Avisa de las
+categorías cardinales que faltan en cada traducción según una tabla de CLDR 49.1; en ca, es, fr, gl, it y pt la falta de
+«many» es informativa (millones exactos). Si la frase vale para cualquier cantidad («Archivos: {{count}}»), repite el mismo
+texto en las categorías que faltan y el aviso desaparece. Los ordinales y los idiomas fuera de la tabla quedan «sin comprobar».
 Metadatos por clave: "@clave": {"contexto": …, "riesgo": …, "invariable": true} en la referencia (estilo ARB).
 Un idioma con _meta.estado = "experimental" puede estar incompleto: las claves que faltan dan un aviso de
 cobertura parcial, no un error. --idiomas limita la validación a una lista explícita.
@@ -44,6 +50,7 @@ Solo biblioteca estándar (Python 3.8+).
 """
 
 import argparse
+import html
 import json
 import os
 import re
@@ -57,9 +64,31 @@ IDIOMAS_RTL = {"ar", "he", "iw", "fa", "ur", "ps", "sd", "yi", "dv", "ckb", "ug"
 ESCRITURAS_RTL = {"Arab", "Hebr", "Thaa", "Syrc", "Nkoo", "Adlm", "Rohg", "Mand", "Samr"}
 # Lenguas que se escriben sin espacios y usan U+200B como indicación legítima de corte de línea.
 IDIOMAS_CON_ZWSP = {"th", "km", "lo", "my", "bo", "dz"}
-MARCAS_PENDIENTE = re.compile(r"\b(TODO|FIXME|TBD)\b")
+MARCAS_PENDIENTE = re.compile(r"\bTODO[:(]|\b(?:TODO|FIXME|TBD)\b")
+# Lenguas donde «todo» es una palabra corriente («SELECCIONAR TODO»): allí solo cuentan «TODO:» y «TODO(».
+IDIOMAS_CON_TODO = {"es", "pt", "gl"}
 # Plurales por sufijo (formato JSON v4 de i18next): clave_one, clave_other… Las categorías son las de CLDR.
 PLURAL = re.compile(r"^(.*)_(zero|one|two|few|many|other)$")
+# Categorías cardinales de CLDR 49.1 para los idiomas más habituales; el resto se declara «sin comprobar». Falta «vi»
+# a propósito: la 49 le añadió «one» y los entornos con CLDR 48 o anterior no la usan. Fuente:
+# https://github.com/unicode-org/cldr/blob/release-49-1/common/supplemental/plurals.xml
+CATEGORIAS_CLDR = {
+    idioma: tuple(categorias.split())
+    for categorias, idiomas in (
+        ("other", "id ja km ko lo ms my th yue zh"),
+        ("one other", "af az bg bn da de el en et eu fa fi fil gu hi hu hy ka kk kn ml mn mr nb ne nl nn no pa "
+                      "sq sv sw ta te tr ur uz"),
+        ("zero one other", "lv"),
+        ("one two other", "he iw"),
+        ("one few other", "bs hr ro sr"),
+        ("one many other", "ca es fr gl it pt"),
+        ("one two few other", "sl"),
+        ("one few many other", "be cs lt pl ru sk uk"),
+        ("one two few many other", "ga mt"),
+        ("zero one two few many other", "ar cy"))
+    for idioma in idiomas.split()}
+# En estas, CLDR reserva «many» para los millones exactos y la notación compacta: su falta solo se informa.
+MANY_SOLO_MILLONES = {"ca", "es", "fr", "gl", "it", "pt"}
 # Una traducción rara vez triplica la referencia salvo en cadenas muy cortas; por eso se exige además
 # una diferencia absoluta. Es una heurística para priorizar la revisión, no un criterio de error.
 PROPORCION_LONGITUD = 3.0
@@ -68,12 +97,25 @@ DIFERENCIA_MINIMA = 40
 PROFUNDIDAD_MAXIMA = 100
 URL = re.compile(r"(?:https?://|www\.)[^\s<>\"'`)\]]+|[\w.+-]+@[\w-]+\.[\w.-]+")
 ETIQUETA_HTML = re.compile(r"</?([A-Za-z][A-Za-z0-9-]*)\b[^<>]*>")
+NOMBRE_ETIQUETA = re.compile(r"<([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>])")
+CIERRE_ETIQUETA = re.compile(r"[\s/]*>")
+ATRIBUTO = re.compile(r"[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"'][^\s>]*))?")
+# Atributos cuyo valor se traduce o depende del idioma, y atributos que contienen un destino.
+ATRIBUTOS_TRADUCIBLES = {"title", "alt", "aria-label", "aria-description", "aria-placeholder", "aria-roledescription",
+                         "aria-valuetext", "placeholder", "label", "lang", "hreflang", "dir"}
+ATRIBUTOS_DESTINO = {"href", "src", "action", "formaction", "poster", "cite", "data", "xlink:href"}
 CODIGO = re.compile(r"(`+)(.+?)(?<!`)\1(?!`)", re.S)
 DOBLE_LLAVE = re.compile(r"\{\{(.*?)\}\}", re.S)
 ANIDADO_I18NEXT = re.compile(r"\$t\([^)]*\)")
 PRINTF = re.compile(
     r"%(?:\((?P<nombre>[^)]*)\)|(?P<posicion>\d+)\$)?[-#0 +']*(?:\*|\d+)?(?:\.(?:\*|\d+))?"
     r"(?:hh|h|ll|l|L|q|j|z|t)?(?P<conv>[diouxXeEfFgGaAcsrp@])")
+
+
+# Bloques donde ZWNJ y ZWJ son ortografía: árabe y vecinos, índicos, tibetano, birmano, jemer, mongol y afines.
+BLOQUES_CON_UNION = ((0x0600, 0x08FF), (0x0900, 0x0DFF), (0x0F00, 0x109F), (0x1780, 0x18AF), (0xA840, 0xABFF),
+                     (0xFB50, 0xFDFF), (0xFE70, 0xFEFC), (0x10A00, 0x11FFF), (0x1E900, 0x1E95F))
+INVISIBLES = {0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0xFEFF, 0x180E, 0x115F, 0x1160, 0x3164, 0xFFA0}
 
 
 class ErrorUso(Exception):
@@ -90,6 +132,10 @@ class Informe:
 
     def contar(self, severidad):
         return sum(1 for i in self.incidencias if i["severidad"] == severidad)
+
+
+def lengua(etiqueta):
+    return re.split(r"[-_]", etiqueta)[0].lower()
 
 
 def es_rtl(etiqueta):
@@ -190,8 +236,11 @@ def cargar(ruta, informe, idioma, nombre, permitir_bom):
             resultado[clave] = valor
         return resultado
 
+    def constante_no_valida(literal):
+        raise ValueError("«%s» no es un valor JSON" % literal)
+
     try:
-        objeto = json.loads(texto, object_pairs_hook=sin_duplicados)
+        objeto = json.loads(texto, object_pairs_hook=sin_duplicados, parse_constant=constante_no_valida)
         excesivo = demasiado_profundo(objeto)
     except ValueError as exc:
         informe.add("error", idioma, nombre, "", "json-invalido", str(exc))
@@ -229,6 +278,42 @@ def aplanar(objeto, clave_meta, prefijo=""):
     else:
         plano[prefijo] = objeto
     return plano
+
+
+def rutas_por_clave(objeto, clave_meta, tramos=(), rutas=None):
+    """Devuelve {ruta de aplanar(): [tramos reales]}. {"a.b": 1} y {"a": {"b": 1}} dan la misma ruta."""
+    rutas = {} if rutas is None else rutas
+    if isinstance(objeto, dict):
+        for clave, valor in objeto.items():
+            if (tramos or clave != clave_meta) and not clave.startswith("@"):
+                rutas_por_clave(valor, clave_meta, tramos + (clave,), rutas)
+    elif isinstance(objeto, list):
+        for indice, valor in enumerate(objeto):
+            rutas_por_clave(valor, clave_meta, tramos + (indice,), rutas)
+    else:
+        ruta = ""
+        for tramo in tramos:
+            ruta = "%s[%d]" % (ruta, tramo) if isinstance(tramo, int) else (ruta + "." + tramo if ruta else tramo)
+        rutas.setdefault(ruta, []).append(tramos)
+    return rutas
+
+
+def revisar_rutas_ambiguas(rutas, informe, idioma, nombre):
+    for ruta in sorted(r for r in rutas if len(rutas[r]) > 1):
+        informe.add("aviso", idioma, nombre, ruta, "clave-ambigua",
+                    "hay %d claves que se leen como «%s» (con punto en el nombre y anidada): solo se valida la última"
+                    % (len(rutas[ruta]), ruta))
+
+
+def comparar_estructura(rutas_ref, rutas, informe, idioma, nombre, modo):
+    """La misma ruta escrita con otra estructura: i18next la encuentra; un acceso directo por claves, no."""
+    for ruta in sorted(set(rutas_ref) & set(rutas)):
+        if len(rutas_ref[ruta]) > 1 or len(rutas[ruta]) > 1 or rutas_ref[ruta] == rutas[ruta]:
+            continue
+        solo_puntos = all(isinstance(t, str) for t in rutas_ref[ruta][0] + rutas[ruta][0])
+        informe.add("info" if modo == "doble-llave" and solo_puntos else "aviso", idioma, nombre, ruta,
+                    "clave-otra-estructura", "en la referencia es %s y aquí %s: un programa que no resuelva los puntos "
+                    "no la encontrará" % (" → ".join(map(str, rutas_ref[ruta][0])), " → ".join(map(str, rutas[ruta][0]))))
 
 
 def metadatos_por_clave(objeto, prefijo=""):
@@ -305,16 +390,100 @@ def es_ideograma(caracter):
             or 0xF900 <= punto <= 0xFAFF)
 
 
+def recorrer_html(texto):
+    """Devuelve ({(etiqueta, atributo, valor)}, texto sin esos atributos). Lee las etiquetas como un navegador: lo que va
+    dentro de un valor no abre otra etiqueta. Cada búsqueda sigue donde acabó la anterior: el tiempo es lineal."""
+    atributos, trozos, fin = set(), [], 0
+    while True:
+        apertura = NOMBRE_ETIQUETA.search(texto, fin)
+        if apertura is None:
+            return atributos, "".join(trozos) + texto[fin:]
+        trozos.append(texto[fin:apertura.end()])
+        propios, fin = [], apertura.end()
+        while True:
+            hallado = ATRIBUTO.match(texto, fin)
+            if hallado is None:
+                break
+            fin = hallado.end()
+            valor = hallado.group(2) or ""
+            if valor[:1] in ("'", '"'):
+                valor = valor[1:-1]
+            propios.append((apertura.group(1).lower(), hallado.group(1).lower(), html.unescape(valor)))
+        # Sin cierre ni valores, como en «a <b entonces», es texto y no una etiqueta.
+        if CIERRE_ETIQUETA.match(texto, fin) or any(valor for _, _, valor in propios):
+            atributos.update(propios)
+
+
+def es_ruta_relativa(destino):
+    """False si el destino tiene esquema o servidor. Los navegadores quitan controles y leen «\\» como «/»."""
+    limpio = re.sub(r"[\x00-\x20]", "", destino).replace("\\", "/")
+    return not limpio.startswith("//") and not re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", limpio)
+
+
+def revisar_atributos(valor, valor_ref):
+    """Compara los atributos HTML. Devuelve una lista de (severidad, codigo, mensaje)."""
+    actuales, previos = recorrer_html(valor)[0], recorrer_html(valor_ref)[0]
+    nuevos = {a for a in actuales - previos if a[1] not in ATRIBUTOS_TRADUCIBLES}
+    perdidos = {a for a in previos - actuales if a[1] not in ATRIBUTOS_TRADUCIBLES}
+    urls_ref = set(URL.findall(valor_ref))
+    rutas, avisos = [], []
+    for atributo in sorted(nuevos):
+        etiqueta, nombre, destino = atributo
+        pareja = [p for p in sorted(perdidos) if p[:2] == atributo[:2]]
+        if nombre in ATRIBUTOS_DESTINO and re.match(r"(?:https?://|mailto:)", destino) and set(URL.findall(destino)) - urls_ref:
+            perdidos -= set(pareja[:1])                # ya lo señala «url-nueva»
+        elif (nombre in ATRIBUTOS_DESTINO and pareja and es_ruta_relativa(destino)
+              and all(es_ruta_relativa(p[2]) for p in pareja)):
+            perdidos.discard(pareja[0])
+            rutas.append("%s → %s" % (pareja[0][2], destino))
+        else:
+            avisos.append("<%s %s=%r>" % (etiqueta, nombre, destino))
+    resultado = []
+    faltan = ["<%s %s=%r>" % p for p in sorted(perdidos) if p[:2] not in {n[:2] for n in nuevos}]
+    if avisos or faltan:
+        resultado.append(("aviso", "atributos-html-distintos", "atributos que no están en la referencia: %s; que faltan: %s"
+                          % (", ".join(avisos) or "ninguno", ", ".join(faltan) or "ninguno")))
+    if rutas:
+        resultado.append(("info", "ruta-relativa-distinta", "rutas relativas cambiadas: %s" % ", ".join(rutas)))
+    return resultado
+
+
+def usa_union(caracter):
+    return any(inicio <= ord(caracter) <= fin for inicio, fin in BLOQUES_CON_UNION)
+
+
+def es_simbolo(caracter):
+    """Símbolos y emoji; el rango cubre los emoji posteriores a la versión de Unicode de cada Python."""
+    return unicodedata.category(caracter) in ("So", "Sk", "Sm") or 0x1F000 <= ord(caracter) <= 0x1FAFF or caracter == "\u2139"
+
+
+def union_legitima(valor, indice):
+    """ZWNJ y ZWJ: junto a una escritura que los usa, o ZWJ entre dos emoji."""
+    previo = valor[indice - 1] if indice else " "
+    siguiente = valor[indice + 1] if indice + 1 < len(valor) else " "
+    if usa_union(previo) or usa_union(siguiente):
+        return True
+    return (valor[indice] == "\u200d" and es_simbolo(siguiente)
+            and (es_simbolo(previo) or previo == "\ufe0f" or previo == "\U000e007f"))
+
+
+def selector_legitimo(valor, indice):
+    """U+FE00–U+FE0F: presentación de emoji (los dos últimos) o variante de ideograma, puntuación CJK o símbolo."""
+    previo = valor[indice - 1] if indice else " "
+    if valor[indice] in "\ufe0e\ufe0f" and (previo in "0123456789#*" or unicodedata.category(previo) in ("Po", "Pd")):
+        return True
+    return es_simbolo(previo) or es_ideograma(previo) or 0x3000 < ord(previo) <= 0x303F or 0xFF01 <= ord(previo) <= 0xFF1F
+
+
 def revisar_unicode(valor, idioma):
     """Devuelve una lista de (severidad, codigo, mensaje). Señala; nunca corrige."""
     hallazgos = {}
 
     def anotar(severidad, codigo, mensaje, posicion):
-        entrada = hallazgos.setdefault(codigo, [severidad, mensaje, []])
-        entrada[2].append(posicion)
+        hallazgos.setdefault((codigo, mensaje), [severidad, []])[1].append(posicion)
 
     rtl = es_rtl(idioma)
-    base = idioma.split("-")[0].split("_")[0].lower()
+    base = lengua(idioma)
     pila = []
     indice = 0
     while indice < len(valor):
@@ -363,7 +532,17 @@ def revisar_unicode(valor, idioma):
         elif punto == 0x200B:
             if base not in IDIOMAS_CON_ZWSP:
                 anotar("aviso", "invisible", "espacio de anchura cero (U+200B): confirma que es intencionado", indice)
-        elif punto in (0x2060, 0xFEFF, 0x180E) or 0x2061 <= punto <= 0x2064:
+        elif punto in (0x200C, 0x200D):
+            if not union_legitima(valor, indice):
+                anotar("aviso", "invisible", "U+%04X (%s) fuera de las escrituras y secuencias de emoji que lo usan"
+                       % (punto, "ZWNJ" if punto == 0x200C else "ZWJ"), indice)
+        elif 0xFE00 <= punto <= 0xFE0F:
+            if not selector_legitimo(valor, indice):
+                anotar("aviso", "selector-variacion", "selector de variación U+%04X que no sigue a un emoji, un símbolo "
+                       "ni un ideograma" % punto, indice)
+        elif punto in (0x2028, 0x2029):
+            anotar("aviso", "control", "separador de línea o de párrafo U+%04X" % punto, indice)
+        elif punto in INVISIBLES:
             anotar("aviso", "invisible", "carácter invisible (U+%04X): confirma que es intencionado" % punto, indice)
         elif punto == 0x00AD:
             anotar("info", "guion-blando", "guion blando (U+00AD): legítimo para partir palabras; confírmalo", indice)
@@ -373,7 +552,7 @@ def revisar_unicode(valor, idioma):
     if pila:
         anotar("aviso", "bidi-desequilibrado", "controles bidireccionales abiertos sin cerrar", len(valor))
     return [(sev, cod, "%s (posiciones %s)" % (msg, ", ".join(map(str, pos[:5]))))
-            for cod, (sev, msg, pos) in hallazgos.items()]
+            for (cod, msg), (sev, pos) in hallazgos.items()]
 
 
 def escrituras(texto):
@@ -395,6 +574,12 @@ def revisar_clave(ruta, informe, idioma, nombre):
         informe.add("error", idioma, nombre, ruta, "clave-escrituras-mezcladas",
                     "la clave mezcla escrituras (%s): posible homógrafo en un contrato de máquina"
                     % ", ".join(sorted(escrituras(ruta))))
+
+
+def marcas_pendientes(texto, idioma):
+    """Marcas de trabajo pendiente. Donde «todo» es una palabra corriente, «TODO» a secas no lo es."""
+    marcas = {m.replace("(", ":") for m in MARCAS_PENDIENTE.findall(texto)}
+    return marcas - {"TODO"} if lengua(idioma) in IDIOMAS_CON_TODO else marcas
 
 
 def tiene_letras(texto):
@@ -435,6 +620,8 @@ def validar(directorio, referencia, modo_marcadores="llave", clave_meta="_meta",
         if datos_ref is None:
             continue
         plano_ref = aplanar(datos_ref, clave_meta)
+        rutas_ref = rutas_por_clave(datos_ref, clave_meta)
+        revisar_rutas_ambiguas(rutas_ref, informe, referencia, nombre_ref)
         revisar_meta(datos_ref, clave_meta, informe, referencia, nombre_ref, plano_ref, True)
         meta_claves = metadatos_por_clave(datos_ref)
         for clave in sorted(meta_claves):
@@ -442,6 +629,10 @@ def validar(directorio, referencia, modo_marcadores="llave", clave_meta="_meta",
                 informe.add("aviso", referencia, nombre_ref, clave, "metadato-huerfano",
                             "hay metadatos «@%s» pero no existe esa clave" % clave.split(".")[-1])
         invariables_ref = {c for c, m in meta_claves.items() if m.get("invariable") is True}
+        if plurales == "sufijo":
+            for b in sorted({PLURAL.match(c).group(1) for c in plano_ref if PLURAL.match(c)}):
+                if b and b + "_other" not in plano_ref:
+                    informe.add("error", referencia, nombre_ref, b, "plural-sin-other", "falta la forma «%s_other»" % b)
         firmas_ref = {}
         for clave, valor in plano_ref.items():
             revisar_clave(clave, informe, referencia, nombre_ref)
@@ -471,11 +662,14 @@ def validar(directorio, referencia, modo_marcadores="llave", clave_meta="_meta",
             if datos is None:
                 continue
             plano = aplanar(datos, clave_meta)
+            rutas = rutas_por_clave(datos, clave_meta)
+            revisar_rutas_ambiguas(rutas, informe, idioma, nombre)
+            comparar_estructura(rutas_ref, rutas, informe, idioma, nombre, modo_marcadores)
             invariables = revisar_meta(datos, clave_meta, informe, idioma, nombre, plano_ref, False)
             meta = datos.get(clave_meta)
             experimental = isinstance(meta, dict) and meta.get("estado") == "experimental"
             comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo_marcadores,
-                            invariables | invariables_ref, plurales, experimental)
+                            invariables | invariables_ref, plurales, experimental, referencia)
     return {"directorio": directorio, "modo": modo, "referencia": referencia,
             "idiomas": sorted(catalogos), "incidencias": informe.incidencias,
             "resumen": {s: informe.contar(s) for s in ("error", "aviso", "info")}}
@@ -494,7 +688,7 @@ def revisar_meta(datos, clave_meta, informe, idioma, nombre, plano_ref, es_refer
                     "estado '%s' no es uno de: %s" % (estado, ", ".join(ESTADOS)))
     if estado == "revisado":
         revisor = meta.get("revisado_por")
-        if not (isinstance(revisor, str) and revisor.strip()) and not (isinstance(revisor, list) and revisor):
+        if not any(isinstance(r, str) and r.strip() for r in (revisor if isinstance(revisor, list) else [revisor])):
             informe.add("error", idioma, nombre, clave_meta, "revisado-sin-revisor",
                         "un catálogo 'revisado' exige 'revisado_por' con una persona identificada")
     if es_referencia and estado not in (None, "referencia"):
@@ -515,12 +709,38 @@ def revisar_meta(datos, clave_meta, informe, idioma, nombre, plano_ref, es_refer
     return set(invariables)
 
 
+def revisar_categorias(bases, plano, informe, idioma, nombre):
+    """Avisa de las categorías CLDR que faltan en cada grupo plural («other» la exige plural-sin-other)."""
+    categorias = CATEGORIAS_CLDR.get(lengua(idioma))
+    ordinales = [b for b in bases if b.endswith("_ordinal")]
+    if ordinales or (bases and categorias is None):
+        informe.add("info", idioma, nombre, "", "plural-sin-comprobar",
+                    "sin comprobar las categorías CLDR de %d grupo(s) plural(es): %s"
+                    % (len(ordinales if categorias else bases),
+                       "son ordinales" if categorias else "el idioma no está en la tabla del script"))
+    if categorias is None:
+        return
+    sin_millones = 0
+    for b in sorted(set(bases) - set(ordinales)):
+        faltan = [c for c in categorias[:-1] if "%s_%s" % (b, c) not in plano]
+        if "many" in faltan and lengua(idioma) in MANY_SOLO_MILLONES:
+            faltan.remove("many")
+            sin_millones += 1
+        if faltan and not (len(faltan) == 1 and b in plano):   # i18next recurre a la clave sin sufijo si existe
+            informe.add("aviso", idioma, nombre, b, "plural-incompleto",
+                        "faltan las categorías CLDR %s; con esas cantidades se verá otra forma" % ", ".join(faltan))
+    if sin_millones:
+        informe.add("info", idioma, nombre, "", "plural-sin-millones",
+                    "%d grupo(s) sin «many»: en este idioma solo afecta a millones exactos y a la notación compacta"
+                    % sin_millones)
+
+
 def nombres_de(firma, modo):
     return set(firma) if firma is not None and modo in ("llave", "doble-llave") else None
 
 
 def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo, invariables,
-                    plurales="ninguno", experimental=False):
+                    plurales="ninguno", experimental=False, referencia=""):
     ausentes = {c for c in set(plano_ref) - set(plano) if not c.endswith("[]")}
     sobrantes = {c for c in set(plano) - set(plano_ref) if not c.endswith("[]")}
     grupo = {}
@@ -541,6 +761,7 @@ def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo,
         for b in sorted(bases_ref & bases):
             if b + "_other" not in plano:
                 informe.add("error", idioma, nombre, b, "plural-sin-other", "falta la forma «%s_other»" % b)
+        revisar_categorias(sorted(bases_ref & bases), plano, informe, idioma, nombre)
         for clave in plano:
             b, _ = base(clave)
             if b in bases_ref:
@@ -580,7 +801,7 @@ def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo,
         if not valor.strip():
             informe.add("error", idioma, nombre, clave, "valor-vacio", "valor vacío")
             continue
-        if MARCAS_PENDIENTE.search(valor) and not MARCAS_PENDIENTE.search(valor_ref):
+        if valor != valor_ref and marcas_pendientes(valor, idioma) - marcas_pendientes(valor_ref, referencia):
             informe.add("error", idioma, nombre, clave, "marca-pendiente", "contiene una marca de trabajo pendiente")
         firma, problemas = marcadores(valor, modo)
         if firma is None:
@@ -613,10 +834,12 @@ def comparar_idioma(plano_ref, firmas_ref, plano, informe, idioma, nombre, modo,
         if nuevas:
             informe.add("aviso", idioma, nombre, clave, "url-nueva",
                         "URL o correos que no están en la referencia: %s" % ", ".join(nuevas))
-        etiquetas, etiquetas_ref = sorted(ETIQUETA_HTML.findall(valor)), sorted(ETIQUETA_HTML.findall(valor_ref))
+        etiquetas, etiquetas_ref = (sorted(ETIQUETA_HTML.findall(recorrer_html(t)[1])) for t in (valor, valor_ref))
         if etiquetas != etiquetas_ref:
             informe.add("aviso", idioma, nombre, clave, "etiquetas-html-distintas",
                         "etiquetas %s; en la referencia %s" % (etiquetas, etiquetas_ref))
+        for sev, cod, msg in revisar_atributos(valor, valor_ref):
+            informe.add(sev, idioma, nombre, clave, cod, msg)
         if valor == valor_ref and clave not in invariables and tiene_letras(valor):
             informe.add("aviso", idioma, nombre, clave, "identico-a-referencia",
                         "idéntico a la referencia: tradúcelo o decláralo invariable con su razón")

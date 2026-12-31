@@ -330,6 +330,261 @@ class PruebasEntradasHostiles(Base):
         self.assertEqual(self.codigos(self.validar()), [])
 
 
+class PruebasMarcaPendientePorIdioma(Base):
+    """«todo» es una palabra corriente en es, pt y gl: allí solo cuentan «TODO:» y «TODO(»."""
+
+    def marcados(self, referencia, texto_ref, idioma, texto):
+        for nombre in os.listdir(self.dir):
+            os.remove(os.path.join(self.dir, nombre))
+        self.escribir(referencia + ".json", {"a": texto_ref})
+        self.escribir(idioma + ".json", {"a": texto})
+        return "marca-pendiente" in self.codigos(vc.validar(self.dir, referencia), "error", idioma)
+
+    def test_todo_como_palabra_no_es_una_marca(self):
+        for idioma in ("es", "es-MX", "pt", "pt_BR", "gl"):
+            for texto in ("SELECCIONAR TODO", "TODO (3)", "TODO"):
+                with self.subTest(idioma=idioma, texto=texto):
+                    self.assertFalse(self.marcados("en", "SELECT ALL", idioma, texto))
+
+    def test_marcas_inequivocas_en_esos_idiomas(self):
+        for idioma in ("es", "pt", "gl"):
+            for texto in ("TODO: traducir", "TODO(ana) traducir", "FIXME", "TBD"):
+                with self.subTest(idioma=idioma, texto=texto):
+                    self.assertTrue(self.marcados("en", "SELECT ALL", idioma, texto))
+
+    def test_en_los_demas_idiomas_basta_la_palabra(self):
+        for texto in ("TODO translate", "TODO", "FIXME", "TBD"):
+            with self.subTest(texto=texto):
+                self.assertTrue(self.marcados("es", "Seleccionar", "en", texto))
+
+    def test_una_palabra_corriente_en_la_referencia_no_tapa_la_marca(self):
+        for texto in ("TODO: translate", "TODO", "FIXME"):
+            with self.subTest(texto=texto):
+                self.assertTrue(self.marcados("es", "SELECCIONAR TODO", "en", texto))
+        self.assertFalse(self.marcados("es", "TODO", "en", "TODO"))        # sin traducir: ya es identico-a-referencia
+        self.assertFalse(self.marcados("en", "TODO: write", "es", "TODO: escribir"))
+
+
+class PruebasCategoriasPlurales(Base):
+    """Categorías de CLDR 49.1: i18next muestra «5 файла» en ruso si falta «many»."""
+
+    def plurales(self, idioma, formas, referencia=None, **opciones):
+        self.escribir("es.json", referencia or {"f_one": "{{count}} fichero", "f_other": "{{count}} ficheros"})
+        self.escribir(idioma + ".json", formas)
+        r = vc.validar(self.dir, "es", "doble-llave", plurales="sufijo", **opciones)
+        return [(i["severidad"], i["codigo"], i["clave"], i["mensaje"]) for i in r["incidencias"]
+                if i["idioma"] == idioma and i["codigo"].startswith("plural-")]
+
+    def test_faltan_categorias_que_el_idioma_usa(self):
+        casos = (("ru", {"f_one": "{{count}} файл", "f_other": "{{count}} файла"}, "few, many"),
+                 ("ar", {"f_other": "{{count}} ملف"}, "zero, one, two, few, many"),
+                 ("pl-PL", {"f_one": "{{count}} plik", "f_few": "{{count}} pliki", "f_other": "{{count}} pliku"}, "many"),
+                 ("en", {"f_other": "{{count}} files"}, "one"),
+                 ("en_US", {"f_other": "{{count}} files"}, "one"))
+        for idioma, formas, faltan in casos:
+            with self.subTest(idioma=idioma):
+                hallado = self.plurales(idioma, formas)
+                self.assertEqual([h[:3] for h in hallado], [("aviso", "plural-incompleto", "f")])
+                self.assertIn("faltan las categorías CLDR %s;" % faltan, hallado[0][3])
+
+    def test_grupos_completos_no_avisan(self):
+        for idioma, formas in (("en", ("one", "other")), ("ja", ("other",)), ("zh-Hans", ("other",)),
+                               ("ru", ("one", "few", "many", "other")), ("fr", ("one", "many", "other")),
+                               ("ar", ("zero", "one", "two", "few", "many", "other"))):
+            with self.subTest(idioma=idioma):
+                self.assertEqual(self.plurales(idioma, {"f_" + c: "{{count}} x" for c in formas}), [])
+
+    def test_repetir_el_texto_en_las_categorias_que_faltan_quita_el_aviso(self):
+        frase = "Чатов в работе: {{count}}"
+        self.assertEqual(self.plurales("ru", {"f_" + c: frase for c in ("one", "few", "many", "other")}), [])
+
+    def test_sin_many_en_romances_es_un_solo_informativo_por_fichero(self):
+        for idioma in ("fr", "it", "pt-BR", "ca", "gl"):
+            with self.subTest(idioma=idioma):
+                formas = {"f_one": "{{count}} x", "f_other": "{{count}} y", "g_one": "{{count}} x", "g_other": "{{count}} y"}
+                ref = dict(formas)
+                self.assertEqual([h[:3] for h in self.plurales(idioma, formas, ref)], [("info", "plural-sin-millones", "")])
+
+    def test_en_romances_la_falta_de_one_si_avisa(self):
+        self.assertEqual([h[:3] for h in self.plurales("fr", {"f_other": "{{count}} x"})],
+                         [("aviso", "plural-incompleto", "f"), ("info", "plural-sin-millones", "")])
+
+    def test_idioma_fuera_de_la_tabla_y_ordinales_quedan_sin_comprobar(self):
+        for idioma in ("tlh", "vi"):
+            with self.subTest(idioma=idioma):
+                self.assertEqual([h[:3] for h in self.plurales(idioma, {"f_other": "{{count}} x"})],
+                                 [("info", "plural-sin-comprobar", "")])
+        ref = {"p_ordinal_other": "{{count}}.º"}
+        self.assertEqual([h[:3] for h in self.plurales("en", {"p_ordinal_other": "{{count}}th"}, ref)],
+                         [("info", "plural-sin-comprobar", "")])
+
+    def test_la_clave_sin_sufijo_cubre_una_sola_categoria(self):
+        ref = {"f": "{{count}} fichero", "f_other": "{{count}} ficheros"}
+        self.assertEqual(self.plurales("en", {"f": "{{count}} file", "f_other": "{{count}} files"}, ref), [])
+        self.assertEqual([h[1] for h in self.plurales("ru", {"f": "{{count}} файл", "f_other": "{{count}} файла"}, ref)],
+                         ["plural-incompleto"])
+
+    def test_sin_la_opcion_de_sufijo_no_se_comprueba(self):
+        self.escribir("es.json", {"f_one": "a", "f_other": "b"})
+        self.escribir("ru.json", {"f_one": "в", "f_other": "г"})
+        self.assertEqual(self.codigos(vc.validar(self.dir, "es", "doble-llave")), [])
+
+    def test_la_tabla_usa_categorias_cldr_y_siempre_other(self):
+        for idioma, categorias in vc.CATEGORIAS_CLDR.items():
+            self.assertEqual(categorias, tuple(c for c in "zero one two few many other".split() if c in categorias), idioma)
+            self.assertEqual(categorias[-1], "other", idioma)
+
+
+class PruebasAtributosHtml(Base):
+    def hallados(self, texto_ref, texto):
+        self.escribir("es.json", {"a": texto_ref})
+        self.escribir("en.json", {"a": texto})
+        return [(i["severidad"], i["codigo"]) for i in self.validar(modo_marcadores="ninguno")["incidencias"]
+                if i["idioma"] == "en"]
+
+    AVISO = [("aviso", "atributos-html-distintos")]
+
+    def test_atributos_nuevos_o_cambiados(self):
+        for ref, trad in (('Pulsa <b>aquí</b>', 'Click <b onclick="alert(1)">here</b>'),
+                          ('Pulsa <b>aquí</b>', "Click <b/onclick=alert('x')>here</b>"),
+                          ('Pulsa <b>aquí</b>', 'Click <B\nONCLICK = "a>b">here</B>'),
+                          ('<b class="x">Pulsa</b>', '<b class="y">Click</b>'),
+                          ('<a href="/ayuda" rel="noopener">Pulsa</a>', '<a href="/ayuda">Click</a>')):
+            with self.subTest(trad=trad):
+                self.assertIn(self.AVISO[0], self.hallados(ref, trad))
+
+    def test_destino_que_ejecuta_o_sale_del_sitio(self):
+        for destino in ("javascript:alert(1)", " JavaScript:alert(1)", "java\tscript:alert(1)", "javascript&#58;alert(1)",
+                        "data:text/html,x", "//otro.example/x", "/\\otro.example/x", "\\\\otro.example/x"):
+            with self.subTest(destino=destino):
+                self.assertEqual(self.hallados('<a href="/ayuda">Pulsa</a>', '<a href="%s">Click</a>' % destino), self.AVISO)
+
+    def test_ruta_relativa_por_otra_es_informativo(self):
+        self.assertEqual(self.hallados('<a href="/ayuda">Pulsa</a>', '<a href="/en/help">Click</a>'),
+                         [("info", "ruta-relativa-distinta")])
+        # Pero un destino que antes no existía sí es un aviso.
+        self.assertEqual(self.hallados('<a>Pulsa</a>', '<a href="/en/help">Click</a>'), self.AVISO)
+
+    def test_traducir_textos_accesibles_no_avisa(self):
+        ref = '<img src="a.png" alt="Un gato" title="Gato" aria-label="Foto"> <a href="/x">uno</a> <a href="/y">dos</a>'
+        trad = '<a href="/y">two</a> <a href=\'/x\'>one</a> <img title="Cat" alt="A cat" aria-label="Photo" src="a.png">'
+        self.assertEqual(self.hallados(ref, trad), [])
+
+    def test_url_absoluta_nueva_avisa_una_sola_vez(self):
+        self.assertEqual(self.hallados('<a href="https://a.example/es">Pulsa</a>', '<a href="https://a.example/en">Click</a>'),
+                         [("aviso", "url-nueva")])
+
+    def test_una_etiqueta_dentro_de_un_title_es_texto(self):
+        ref = 'Usa <a href="/x">c</a>'
+        self.assertEqual(self.hallados(ref, 'Use <a href="/x" title="see <b onclick=1>">c</a>'), [])
+        # Lo que sigue a esa etiqueta se sigue mirando.
+        self.assertIn(self.AVISO[0], self.hallados(ref, 'Use <a href="/x" title="see <b>">c</a><i onclick="x()">'))
+
+    def test_una_etiqueta_sin_cerrar_con_valores_tambien_se_mira(self):
+        # Al insertarse en una página, el «>» siguiente la completa.
+        self.assertEqual(self.hallados("Pulsa", 'Click <img src=x onerror="alert(1)" '), self.AVISO)
+
+    def test_un_igual_suelto_no_oculta_los_atributos_siguientes(self):
+        self.assertEqual(self.hallados("<b>Pulsa</b>", "<b =x onclick=alert(1)>Click</b>"), self.AVISO)
+
+    def test_un_menor_que_en_el_texto_no_es_una_etiqueta(self):
+        self.assertEqual(self.hallados("si a <b entonces para", "if a <b then stop"), [])
+
+
+class PruebasInvisiblesFueraDeSitio(Base):
+    def hallados(self, idioma, texto):
+        self.escribir("es.json", {"a": "Hola"})
+        self.escribir(idioma + ".json", {"a": texto})
+        return sorted({(i["severidad"], i["codigo"]) for i in self.validar()["incidencias"] if i["idioma"] == idioma})
+
+    def test_invisibles_sin_uso_legitimo(self):
+        for texto, codigo in (("He\u200cllo", "invisible"), ("He\u200dllo", "invisible"), ("Hi \u200d", "invisible"),
+                              ("He\ufe01llo", "selector-variacion"), ("He\ufe0fllo", "selector-variacion"),
+                              ("Hi\u3164", "invisible"), ("Hi\uffa0", "invisible"), ("Hi\u115f\u1160", "invisible"),
+                              ("Hi\u2028you", "control"), ("Hi\u2029you", "control")):
+            with self.subTest(texto=ascii(texto)):
+                self.assertEqual(self.hallados("en", texto), [("aviso", codigo)])
+        # Una cadena de invisibles puede codificar texto aunque empiece junto a una letra persa.
+        self.assertEqual(self.hallados("fa", "می\u200c\u200d\u200c\u200dخواهم"), [("aviso", "invisible")])
+
+    def test_usos_legitimos_de_la_referencia(self):
+        for idioma, texto in (("fa", "می\u200cخواهم"), ("fa", "PDF\u200cها"), ("fa", "{n}\u200cها"), ("ur", "ہ\u200d"),
+                              ("hi", "क्\u200dष"), ("hi", "क्\u200cष"), ("ml", "ന്\u200d"), ("en", "👨\u200d👩\u200d👧"),
+                              ("en", "👩🏽\u200d🚀"), ("en", "🏳\ufe0f\u200d🌈"), ("en", "❤\ufe0f\u200d🔥 ok"), ("en", "1\ufe0f\u20e3 ok"),
+                              ("en", "ℹ\ufe0f ok"), ("en", "↔\ufe0e ok"), ("en", "‼\ufe0f ok"), ("ja", "葛\ufe00"), ("ja", "葛\U000e0100"),
+                              ("zh", "好。\ufe01")):
+            with self.subTest(texto=ascii(texto)):
+                self.escribir("es.json", {"a": "Hola"})
+                r = vc.validar(self.escribir(idioma + ".json", {"a": texto}) or self.dir, "es", "ninguno", idiomas=["es", idioma])
+                self.assertEqual(self.codigos(r, "aviso"), [])
+
+
+class PruebasClavesConPunto(Base):
+    ANIDADA, PLANA = {"menu": {"abrir": "Abrir"}}, {"menu.abrir": "Open"}
+
+    def hallados(self, ref, trad, modo="llave"):
+        self.escribir("es.json", ref)
+        self.escribir("en.json", trad)
+        return [(i["severidad"], i["codigo"], i["idioma"], i["clave"]) for i in vc.validar(self.dir, "es", modo)["incidencias"]]
+
+    def test_misma_ruta_con_otra_estructura(self):
+        self.assertEqual(self.hallados(self.ANIDADA, self.PLANA), [("aviso", "clave-otra-estructura", "en", "menu.abrir")])
+        self.assertEqual(self.hallados({"menu.abrir": "Abrir"}, {"menu": {"abrir": "Open"}}),
+                         [("aviso", "clave-otra-estructura", "en", "menu.abrir")])
+
+    def test_con_i18next_es_informativo(self):
+        self.assertEqual(self.hallados(self.ANIDADA, self.PLANA, "doble-llave"),
+                         [("info", "clave-otra-estructura", "en", "menu.abrir")])
+
+    def test_una_lista_no_equivale_a_una_clave_con_corchetes(self):
+        self.assertIn(("aviso", "clave-otra-estructura", "en", "a[0]"),
+                      self.hallados({"a": ["Hola"]}, {"a[0]": "Hello"}, "doble-llave"))
+
+    def test_dos_claves_con_la_misma_ruta_en_un_fichero(self):
+        doble = {"a.b": "Hello", "a": {"b": "Bye"}}
+        for modo in ("llave", "doble-llave"):
+            with self.subTest(modo=modo):
+                self.assertEqual(self.hallados({"a": {"b": "Hola"}}, doble, modo), [("aviso", "clave-ambigua", "en", "a.b")])
+        self.assertEqual(self.hallados({"a.b": "Hola", "a": {"b": "Adiós"}}, {"a": {"b": "Bye"}}),
+                         [("aviso", "clave-ambigua", "es", "a.b")])
+
+
+class PruebasHalladasPorElAdversario(Base):
+    """Casos y mutantes que diseñó un revisor ajeno a este código (docs/VALIDACION.md)."""
+
+    def test_nan_e_infinito_no_son_json(self):
+        self.escribir("es.json", {"a": "Hola"})
+        for literal in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(literal=literal):
+                self.escribir("en.json", None, crudo=('{"a": "Hello", "_meta": {"x": %s}}\n' % literal).encode("utf-8"))
+                self.assertEqual(self.codigos(self.validar(), "error"), ["json-invalido"])
+
+    def test_revisor_en_blanco_no_identifica_a_nadie(self):
+        self.escribir("es.json", {"a": "Hola"})
+        for revisor, esperado in ((["", "  "], ["revisado-sin-revisor"]), ([None], ["revisado-sin-revisor"]),
+                                  ("  ", ["revisado-sin-revisor"]), (["", "Ana"], [])):
+            with self.subTest(revisor=revisor):
+                self.escribir("en.json", {"_meta": {"estado": "revisado", "revisado_por": revisor}, "a": "Hello"})
+                self.assertEqual(self.codigos(self.validar(), "error"), esperado)
+
+    def test_other_tambien_es_obligatoria_en_la_referencia(self):
+        self.escribir("es.json", {"f_one": "Un fichero"})
+        self.escribir("en.json", {"f_one": "One file", "f_other": "Files"})
+        r = vc.validar(self.dir, "es", "doble-llave", plurales="sufijo")
+        self.assertEqual(self.codigos(r, "error", "es"), ["plural-sin-other"])
+
+    def test_booleano_por_entero_es_otro_tipo(self):
+        self.escribir("es.json", {"a": 1})
+        self.escribir("en.json", {"a": True})
+        self.assertEqual(self.codigos(self.validar(), "error"), ["tipo-distinto"])
+
+    def test_other_conserva_todos_los_marcadores(self):
+        self.escribir("es.json", {"f_one": "Uno de {{autor}}", "f_other": "{{count}} de {{autor}}"})
+        self.escribir("en.json", {"f_one": "One by {{autor}}", "f_other": "{{count}} books"})
+        r = vc.validar(self.dir, "es", "doble-llave", plurales="sufijo")
+        self.assertEqual(self.codigos(r, "error"), ["marcadores-distintos"])
+
+
 class PruebasLineaDeOrdenes(Base):
     def ejecutar(self, *args):
         script = os.path.join(SCRIPTS, "validar_catalogos.py")

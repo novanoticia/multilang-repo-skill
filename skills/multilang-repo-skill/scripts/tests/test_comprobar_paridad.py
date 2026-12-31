@@ -194,6 +194,53 @@ class PruebasComparar(unittest.TestCase):
         self.assertEqual(errores(cp.comparar(es, en("See up.\n", es=es))), ["enlaces_difieren"])
 
 
+class PruebasHalladasPorElAdversario(unittest.TestCase):
+    """Casos y mutantes que diseñó un revisor ajeno a este código (docs/VALIDACION.md)."""
+
+    def hallados(self, es, trad):
+        es = es.encode("utf-8")
+        return codigos(cp.comparar(es, en(trad, es)))
+
+    def test_almohadilla_que_no_es_comentario_en_ese_lenguaje(self):
+        for lenguaje, linea in (("c", "#define MAX %d"), ("css", "#menu%d { top: 0 }"), ("csharp", "#if V%d"), ("rust", "#[cfg(v%d)]")):
+            with self.subTest(lenguaje=lenguaje):
+                bloque = "```" + lenguaje + "\n" + linea + "\n```\n"
+                self.assertEqual(self.hallados(bloque % 1, bloque % 2), ["bloques_difieren"])
+        for lenguaje in ("python", "yaml", "bash", "c"):
+            with self.subTest(lenguaje=lenguaje):
+                marca = "//" if lenguaje == "c" else "#"
+                self.assertEqual(self.hallados("```%s\n%s nota\nx\n```\n" % (lenguaje, marca),
+                                               "```%s\n%s note\nx\n```\n" % (lenguaje, marca)), [])
+
+    def test_enlaces_por_referencia(self):
+        self.assertEqual(self.hallados("[Manual][g]\n\n[g]: manual.md\n", "[Handbook][g]\n\n[g]: indice.md\n"),
+                         ["enlaces_difieren"])
+        self.assertEqual(self.hallados('[Manual][g]\n\n[g]: <https://x.org/a#uso> "Guía"\n',
+                                       '[Handbook][g]\n\n[g]: https://x.org/a#use "Guide"\n'), [])
+        self.assertEqual(self.hallados("Nota[^1].\n\n[^1]: Texto.\n", "Note[^1].\n\n[^1]: Words.\n"), [])
+
+    def test_enlace_por_referencia_relativo_entre_raices_distintas(self):
+        def comparar(es, trad):
+            es = es.encode("utf-8")
+            return codigos(cp.comparar(es, en(trad, es), "/r/references", "/r/i18n/en/references", "/r", "/r/i18n/en"))
+        es = "[Núcleo][n]\n\n[n]: ../SKILL.md\n"
+        self.assertEqual(comparar(es, "[Core][n]\n\n[n]: ../SKILL.md\n"), [])
+        self.assertEqual(comparar(es, "[Core][n]\n\n[n]: ../../SKILL.md\n"), ["enlaces_difieren"])
+
+    def test_fragmento_de_un_enlace_absoluto(self):
+        self.assertEqual(self.hallados("[L](https://x.org/a#libro)\n", "[B](https://x.org/a#book)\n"), [])
+        self.assertEqual(self.hallados("[L](https://x.org/a#libro)\n", "[B](https://x.org/b#libro)\n"), ["enlaces_difieren"])
+
+    def test_apostrofo_dentro_de_comillas_dobles_no_las_cierra(self):
+        bloque = "```sh\nprintf \"it's #%d\"\n```\n"
+        self.assertEqual(self.hallados(bloque % 1, bloque % 2), ["bloques_difieren"])
+
+    def test_la_cabecera_vale_hasta_la_quinta_linea(self):
+        es, marca = b"Hola\n", cabecera(b"Hola\n").strip()
+        self.assertEqual(codigos(cp.comparar(es, ("\n" * 4 + marca + "\nHi\n").encode("utf-8"))), [])
+        self.assertEqual(codigos(cp.comparar(es, ("\n" * 5 + marca + "\nHi\n").encode("utf-8"))), ["cabecera_ausente"])
+
+
 class PruebasExencion(unittest.TestCase):
     ES_BASE = "# T\n\nVer R1.\n\nTambién en [inglés](README.en.md).{marca}\n"
     EN_BASE = "# T\n\nSee R1.\n\nAlso in [Spanish](README.md).{marca}\n"

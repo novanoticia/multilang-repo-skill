@@ -175,6 +175,41 @@ class PruebasVerificarAdiciones(unittest.TestCase):
             va.verificar(ORIGINAL, b"\xff\xfe")
 
 
+class PruebasHalladasPorElAdversario(unittest.TestCase):
+    """Casos y mutantes que diseñó un revisor ajeno a este código (docs/VALIDACION.md)."""
+
+    def test_marcador_en_frontmatter_con_bom_o_cierre_de_puntos(self):
+        for antes, cierre in (("\ufeff", "---"), ("", "..."), ("", "---")):
+            with self.subTest(antes=antes, cierre=cierre):
+                base = "%s---\nname: demo\n%s\nTexto\n" % (antes, cierre)
+                cambio = "%s---\nname: demo\n%s\nNota\n%s\n%s\nTexto\n" % (antes, INI, FIN, cierre)
+                codigos = [i["codigo"] for i in errores(va.verificar(base.encode("utf-8"), cambio.encode("utf-8")))]
+                self.assertEqual(codigos, ["marcador-en-frontmatter"] * 2)
+
+    def test_eliminar_una_de_dos_lineas_iguales(self):
+        base = b"Eco\nEco\nFin\n"
+        for linea in (1, 2):
+            with self.subTest(linea=linea):
+                r = va.verificar(base, b"Eco\nFin\n", aprobados={linea: {"linea": linea, "eliminar": True}})
+                self.assertEqual(r["incidencias"], [])
+        r = va.verificar(base, base, aprobados={99: {"linea": 99, "eliminar": True}})
+        self.assertEqual([i["codigo"] for i in errores(r)], ["reemplazo-fuera-de-rango"])
+        r = va.verificar(base, b"Fin\n", aprobados={1: {"linea": 1, "eliminar": True}})
+        self.assertEqual([i["codigo"] for i in errores(r)], ["eliminacion-no-aprobada"])
+
+    def test_el_presupuesto_cuenta_bytes_y_no_caracteres(self):
+        cambio = "Inicio\n%s\nÁrbol\n%s\n" % (INI, FIN)
+        justo = len(("%s\nÁrbol\n%s\n" % (INI, FIN)).encode("utf-8"))
+        self.assertEqual(errores(va.verificar(b"Inicio\n", cambio.encode("utf-8"), max_bytes=justo)), [])
+        r = va.verificar(b"Inicio\n", cambio.encode("utf-8"), max_bytes=justo - 1)
+        self.assertEqual([i["codigo"] for i in errores(r)], ["presupuesto-superado"])
+
+    def test_el_patron_distingue_mayusculas(self):
+        aprobados = {1: {"linea": 1, "patron": "^estado: [a-z]+$"}}
+        self.assertEqual(errores(va.verificar(b"estado: uno\n", b"estado: dos\n", aprobados=aprobados)), [])
+        self.assertEqual(len(errores(va.verificar(b"estado: uno\n", b"estado: DOS\n", aprobados=aprobados))), 1)
+
+
 class PruebasLineaDeOrdenes(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
