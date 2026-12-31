@@ -219,6 +219,14 @@ class PruebasHalladasPorElAdversario(unittest.TestCase):
                                        '[Handbook][g]\n\n[g]: https://x.org/a#use "Guide"\n'), [])
         self.assertEqual(self.hallados("Nota[^1].\n\n[^1]: Texto.\n", "Note[^1].\n\n[^1]: Words.\n"), [])
 
+    def test_el_titulo_de_un_enlace_por_referencia_se_compara(self):
+        es = '[Guía][g]\n\n[g]: manual.md "Regla R1"\n'
+        self.assertEqual(self.hallados(es, '[Guide][g]\n\n[g]: manual.md "Rule R1"\n'), [])
+        self.assertEqual(self.hallados(es, '[Guide][g]\n\n[g]: manual.md "Rule R2"\n'), ["ids_difieren"])
+        self.assertEqual(self.hallados(es, '[Guide][g]\n\n[g]: manual.md "Guía R1"\n'), ["texto_sin_traducir"])
+        # El destino no es prosa: ni sus identificadores ni sus tildes cuentan.
+        self.assertEqual(self.hallados("[Guía][g]\n\n[g]: R1-guía.md\n", "[Guide][g]\n\n[g]: ./R1-guía.md\n"), [])
+
     def test_enlace_por_referencia_relativo_entre_raices_distintas(self):
         def comparar(es, trad):
             es = es.encode("utf-8")

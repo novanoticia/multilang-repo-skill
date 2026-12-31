@@ -182,6 +182,27 @@ class HalladasPorElAdversario(unittest.TestCase):
         finally:
             shutil.rmtree(carpeta)
 
+    def test_los_juegos_de_caracteres_de_un_locale_no_son_copias(self):
+        # Los de /usr/share/i18n/SUPPORTED (glibc) y los nombres propios de macOS y BSD.
+        juegos = ("ARMSCII-8 BIG5 BIG5-HKSCS CP1251 CP1255 EUC-JP EUC-KR EUC-TW GB18030 GB2312 GBK GEORGIAN-PS ISO-8859-1 "
+                  "ISO-8859-15 KOI8-R KOI8-T KOI8-U PT154 RK1048 TIS-620 UTF-8 utf8 ISO8859-9 US-ASCII Big5HKSCS CP866 "
+                  "SJIS TCVN eucCN eucJP eucKR").split()
+        carpeta = tempfile.mkdtemp()
+        try:
+            for juego in juegos:
+                with self.subTest(juego=juego):
+                    ruta = os.path.join(carpeta, "ru_RU." + juego)
+                    os.mkdir(ruta)
+                    open(ruta + "@latin.json", "w").close()
+                    self.assertEqual(ri.descubrir_catalogos(carpeta), ["ru-RU", "ru-Latn-RU"])
+                    os.rmdir(ruta)
+                    os.remove(ruta + "@latin.json")
+            for copia in ("ru_RU.KOI8-R.bak", "ru.utf8-old", "ru.backup", "ru.old", "ru.orig", "ru.copy", "ru.1", "ru.v2", "ru.2026-12-31"):
+                os.mkdir(os.path.join(carpeta, copia))
+            self.assertEqual(ri.descubrir_catalogos(carpeta), [])
+        finally:
+            shutil.rmtree(carpeta)
+
     def test_la_cita_sin_espacio_tampoco_aporta_la_marca(self):
         r = ri.resolver(">idioma=fr\n", self.DISPONIBLES, "es", config="en", todo_el_mensaje=True)
         self.assertEqual((r["idioma"], r["origen"]), ("en", "config"))

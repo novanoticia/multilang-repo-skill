@@ -40,6 +40,13 @@ CLAVES_POR_DEFECTO = ("idioma", "lang")
 LEGADO = {"iw": "he", "in": "id", "ji": "yi", "jw": "jv", "mo": "ro"}
 # Modificadores POSIX que codifican escritura o variante; los demás (@euro) se descartan.
 MODIFICADORES_POSIX = {"latin": "Latn", "cyrillic": "Cyrl", "devanagari": "Deva", "valencia": "valencia"}
+# Juegos de caracteres que glibc, macOS y BSD ponen en el nombre de un locale (pt_BR.UTF-8, ja_JP.eucJP). Cualquier otra
+# extensión es una copia, no un catálogo (fr.backup.json).
+JUEGO_DE_CARACTERES = re.compile(
+    r"\.(?:utf[-_]?8|us-ascii|iso[-_]?8859[-_]?\d+|cp\d{3,4}|koi8[-_]?[crtu]|gb(?:k|2312|18030)|big5(?:[-_]?hkscs)?"
+    r"|euc[-_]?(?:cn|jp|kr|tw)|sjis|(?:ptcp|pt)154|rk1048|tis[-_]?620|armscii[-_]8|georgian-ps|iscii-dev"
+    r"|tcvn(?:5712-1)?|viscii)(?=@|$)",
+    re.IGNORECASE)
 COMILLAS = "\"'«»“”‘’`"
 PUNTUACION_FINAL = ".,;:!?)]}" + COMILLAS
 
@@ -201,7 +208,7 @@ def descubrir_catalogos(directorio):
         ruta = os.path.join(directorio, entrada)
         if entrada.startswith(".") or not (entrada.endswith(".json") or os.path.isdir(ruta)):
             continue
-        if "." in re.sub(r"\.(?:utf-?8|iso[-_]?8859[-_]?\d+)(?=@|$)", "", nombre, flags=re.IGNORECASE):
+        if "." in JUEGO_DE_CARACTERES.sub("", nombre):
             continue                                             # fr.backup.json es una copia; pt_BR.UTF-8/, un idioma
         etiqueta, problema = normalizar(nombre)
         if etiqueta and not problema:
